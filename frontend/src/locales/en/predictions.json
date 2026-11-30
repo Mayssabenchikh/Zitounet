@@ -1,0 +1,20 @@
+{
+  "title": "Duration estimates",
+  "production": "Booking slots: reference formula active.",
+  "formula": "Quantity ÷ capacity × 60 + buffer, rounded up to the next quarter hour.",
+  "eligible": "Eligible real operations: {{total}}.",
+  "excluded": "Excluded operations: {{total}}.",
+  "qualification": "Only completed operations verified by an administrator, with a saved estimation context and no known incident, are included.",
+  "real": "Evaluation on real data",
+  "simulation": "Simulation — fictional data only",
+  "noEvaluation": "No evaluation recorded.",
+  "insufficient": "Insufficient history",
+  "evaluated": "Experimental evaluation",
+  "split": "Training: {{train}}; chronological validation: {{test}}.",
+  "noMetric": "Mean error cannot be measured with this history.",
+  "mae": "Model mean absolute error (MAE)",
+  "baselineMae": "Formula error on the same operations",
+  "roundedMae": "Model error after quarter-hour rounding",
+  "minutes": "{{value}} min",
+  "experimental": "Simulations provide no evidence of real reliability. Experimental models do not change booking slots. Business review and prospective validation are still required."
+}

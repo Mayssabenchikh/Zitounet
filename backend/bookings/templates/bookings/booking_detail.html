@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Réservation" %} #{{ booking.pk }} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section">
+  <p class="eyebrow"><a href="{% url 'booking_list' %}">{% trans "Réservations" %}</a></p>
+  <h1>{% trans "Réservation" %} #{{ booking.pk }}</h1>
+
+  <dl class="detail-grid">
+    <div><dt>{% trans "Huilerie" %}</dt><dd>{{ booking.ligne.huilerie.nom }}</dd></div>
+    <div><dt>{% trans "Ligne" %}</dt><dd>{{ booking.ligne.nom }}</dd></div>
+    <div><dt>{% trans "Agriculteur" %}</dt><dd>{{ booking.agriculteur.username }}</dd></div>
+    <div><dt>{% trans "Quantité" %}</dt><dd>{{ booking.quantite_estimee_kg }} kg</dd></div>
+    <div><dt>{% trans "Début prévu" %}</dt><dd>{{ booking.debut_prevu }}</dd></div>
+    <div><dt>{% trans "Fin prévue" %}</dt><dd>{{ booking.fin_prevue }}</dd></div>
+    <div><dt>{% trans "Statut" %}</dt><dd>{{ booking.get_statut_display }}</dd></div>
+    {% if booking.motif_decision %}
+    <div><dt>{% trans "Motif" %}</dt><dd>{{ booking.motif_decision }}</dd></div>
+    {% endif %}
+  </dl>
+
+  {% if actions %}
+  <h2>{% trans "Actions" %}</h2>
+  <div class="action-panels">
+    {% if "confirmer" in actions %}
+    <form method="post" class="action-card">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="confirmer">
+      <button type="submit" class="btn">{% trans "Confirmer" %}</button>
+    </form>
+    {% endif %}
+
+    {% if "demarrer" in actions %}
+    <form method="post" class="action-card">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="demarrer">
+      <button type="submit" class="btn">{% trans "Démarrer" %}</button>
+    </form>
+    {% endif %}
+
+    {% if "refuser" in actions %}
+    <form method="post" class="form-stack action-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="refuser">
+      <h3>{% trans "Refuser" %}</h3>
+      {% for field in reason_form %}
+        <label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+      {% endfor %}
+      {{ reason_form.non_field_errors }}
+      <button type="submit" class="btn btn-danger">{% trans "Refuser" %}</button>
+    </form>
+    {% endif %}
+
+    {% if "a-replanifier" in actions %}
+    <form method="post" class="form-stack action-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="a-replanifier">
+      <h3>{% trans "À replanifier" %}</h3>
+      {% for field in reason_form %}
+        <label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+      {% endfor %}
+      {{ reason_form.non_field_errors }}
+      <button type="submit" class="btn btn-ghost">{% trans "Signaler" %}</button>
+    </form>
+    {% endif %}
+
+    {% if "annuler" in actions %}
+    <form method="post" class="form-stack action-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="annuler">
+      <h3>{% trans "Annuler" %}</h3>
+      {% for field in cancel_form %}
+        <label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+      {% endfor %}
+      {{ cancel_form.non_field_errors }}
+      <button type="submit" class="btn btn-danger">{% trans "Annuler" %}</button>
+    </form>
+    {% endif %}
+
+    {% if "replanifier" in actions %}
+    <form method="post" class="form-stack action-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="replanifier">
+      <h3>{% trans "Replanifier" %}</h3>
+      {% for field in reschedule_form %}
+        <label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+      {% endfor %}
+      {{ reschedule_form.non_field_errors }}
+      <button type="submit" class="btn">{% trans "Replanifier" %}</button>
+    </form>
+    {% endif %}
+
+    {% if "terminer" in actions %}
+    <form method="post" class="form-stack action-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="terminer">
+      <h3>{% trans "Terminer" %}</h3>
+      {% for field in finish_form %}
+        <label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+      {% endfor %}
+      {{ finish_form.non_field_errors }}
+      <button type="submit" class="btn">{% trans "Clôturer l'opération" %}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <h2>{% trans "Historique" %}</h2>
+  {% if history %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>{% trans "Date" %}</th>
+        <th>{% trans "Transition" %}</th>
+        <th>{% trans "Auteur" %}</th>
+        <th>{% trans "Motif" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in history %}
+      <tr>
+        <td>{{ item.created_at }}</td>
+        <td>{{ item.ancien_statut|default:"—" }} → {{ item.nouveau_statut }}</td>
+        <td>{% if item.auteur %}{{ item.auteur.username }}{% else %}—{% endif %}</td>
+        <td>{{ item.motif|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="meta">{% trans "Aucun historique." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Sécurité" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section">
+  <h1>{% trans "Vérification de sécurité échouée" %}</h1>
+  <p>{% trans "Rechargez la page et réessayez. Si le problème continue, reconnectez-vous." %}</p>
+  <a class="btn" href="{% url 'home' %}">{% trans "Retour à l'accueil" %}</a>
+</section>
+{% endblock %}

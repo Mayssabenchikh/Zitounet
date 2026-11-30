@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Profil" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section narrow">
+  <h1>{% trans "Mon profil" %}</h1>
+  <p class="meta">{{ user.username }} · {{ user.get_role_display }}</p>
+
+  <h2>{% trans "Informations" %}</h2>
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <label class="field">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {{ field.errors }}
+      </label>
+    {% endfor %}
+    <button type="submit" name="save_profile" class="btn">{% trans "Enregistrer" %}</button>
+  </form>
+
+  <h2>{% trans "Mot de passe" %}</h2>
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    {% if password_form.non_field_errors %}
+      <div class="form-errors">{{ password_form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in password_form %}
+      <label class="field">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {{ field.errors }}
+      </label>
+    {% endfor %}
+    <button type="submit" name="change_password" class="btn btn-ghost">{% trans "Changer le mot de passe" %}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Tableau de bord" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section">
+  <h1>{% trans "Tableau de bord" %}</h1>
+  <p class="lede">{% blocktrans with name=user.username %}Bienvenue, {{ name }}.{% endblocktrans %}</p>
+
+  <ul class="stat-list">
+    <li><strong>{{ stats.reservations }}</strong> {% trans "réservations" %}</li>
+    <li><strong>{{ stats.operations_terminees }}</strong> {% trans "opérations terminées" %}</li>
+    <li><strong>{{ stats.huileries_actives_accessibles }}</strong> {% trans "huileries accessibles" %}</li>
+  </ul>
+
+  <div class="cta-row">
+    <a class="btn" href="{% url 'mill_list' %}">{% trans "Catalogue" %}</a>
+    <a class="btn btn-ghost" href="{% url 'booking_list' %}">{% trans "Toutes les réservations" %}</a>
+  </div>
+
+  <h2>{% trans "Prochaines réservations" %}</h2>
+  {% if bookings %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% trans "Huilerie" %}</th>
+        <th>{% trans "Début" %}</th>
+        <th>{% trans "Statut" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for booking in bookings %}
+      <tr>
+        <td><a href="{% url 'booking_detail' booking.pk %}">{{ booking.pk }}</a></td>
+        <td>{{ booking.ligne.huilerie.nom }}</td>
+        <td>{{ booking.debut_prevu }}</td>
+        <td>{{ booking.get_statut_display }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="meta">{% trans "Aucune réservation pour le moment." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

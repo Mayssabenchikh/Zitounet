@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Huileries" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section">
+  <h1>{% trans "Catalogue des huileries" %}</h1>
+  <p class="lede">{% trans "Consultez les huileries actives et demandez un créneau de trituration." %}</p>
+
+  <form method="get" class="form-inline" role="search">
+    {{ form.gouvernorat.label_tag }}
+    {{ form.gouvernorat }}
+    <button type="submit" class="btn btn-small">{% trans "Filtrer" %}</button>
+  </form>
+
+  {% if mills %}
+  <ul class="mill-list">
+    {% for mill in mills %}
+    <li>
+      <a href="{% url 'mill_detail' mill.pk %}">
+        <strong>{{ mill.nom }}</strong>
+        <span>{{ mill.gouvernorat }} — {{ mill.adresse }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+  <nav class="pagination" aria-label="Pagination">
+    {% if page.has_previous %}
+      <a href="?page={{ page.previous_page_number }}{% if form.gouvernorat.value %}&amp;gouvernorat={{ form.gouvernorat.value|urlencode }}{% endif %}">{% trans "Précédent" %}</a>
+    {% endif %}
+    <span>{% blocktrans with current=page.number total=page.paginator.num_pages %}Page {{ current }} / {{ total }}{% endblocktrans %}</span>
+    {% if page.has_next %}
+      <a href="?page={{ page.next_page_number }}{% if form.gouvernorat.value %}&amp;gouvernorat={{ form.gouvernorat.value|urlencode }}{% endif %}">{% trans "Suivant" %}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="meta">{% trans "Aucune huilerie active ne correspond à ce filtre." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

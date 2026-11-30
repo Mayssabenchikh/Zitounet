@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Réservations" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section">
+  <h1>{% trans "Réservations" %}</h1>
+
+  <form method="get" class="form-inline">
+    <label>
+      {% trans "Statut" %}
+      <select name="statut">
+        <option value="">{% trans "Tous" %}</option>
+        {% for value, label in statuts %}
+          <option value="{{ value }}" {% if statut_filtre == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-small">{% trans "Filtrer" %}</button>
+  </form>
+
+  {% if bookings %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% trans "Huilerie" %}</th>
+        <th>{% trans "Ligne" %}</th>
+        <th>{% trans "Début" %}</th>
+        <th>{% trans "Quantité" %}</th>
+        <th>{% trans "Statut" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for booking in bookings %}
+      <tr>
+        <td><a href="{% url 'booking_detail' booking.pk %}">{{ booking.pk }}</a></td>
+        <td>{{ booking.ligne.huilerie.nom }}</td>
+        <td>{{ booking.ligne.nom }}</td>
+        <td>{{ booking.debut_prevu }}</td>
+        <td>{{ booking.quantite_estimee_kg }} kg</td>
+        <td>{{ booking.get_statut_display }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if page.has_other_pages %}
+  <nav class="pagination" aria-label="Pagination">
+    {% if page.has_previous %}
+      <a href="?page={{ page.previous_page_number }}{% if statut_filtre %}&amp;statut={{ statut_filtre }}{% endif %}">{% trans "Précédent" %}</a>
+    {% endif %}
+    <span>{% blocktrans with current=page.number total=page.paginator.num_pages %}Page {{ current }} / {{ total }}{% endblocktrans %}</span>
+    {% if page.has_next %}
+      <a href="?page={{ page.next_page_number }}{% if statut_filtre %}&amp;statut={{ statut_filtre }}{% endif %}">{% trans "Suivant" %}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="meta">{% trans "Aucune réservation visible." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

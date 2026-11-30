@@ -1,0 +1,16 @@
+{
+  "checkTitle": "Un créneau pour votre récolte",
+  "quantity": "Quantité estimée (kg)",
+  "start": "Début souhaité — heure de Tunisie",
+  "check": "Vérifier ce créneau",
+  "checking": "Vérification du créneau…",
+  "available": "Créneau disponible",
+  "unavailable": "Aucune ligne disponible à cette heure",
+  "noLines": "Cette huilerie ne dispose d’aucune ligne active.",
+  "duration": "{{amount}} min, préparation comprise",
+  "interval": "De {{start}} à {{end}}",
+  "notReserved": "La disponibilité peut évoluer. Cette vérification ne crée pas de réservation.",
+  "invalidQuantity": "Indiquez une quantité positive avec deux décimales maximum.",
+  "invalidDate": "Choisissez une date et une heure futures en heure tunisienne.",
+  "forQuantity": "Vérification pour {{amount}} kg"
+}

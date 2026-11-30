@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ mill.nom }} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section">
+  <p class="eyebrow"><a href="{% url 'mill_list' %}">{% trans "Huileries" %}</a></p>
+  <h1>{{ mill.nom }}</h1>
+  <p class="lede">{{ mill.adresse }} · {{ mill.gouvernorat }}{% if mill.telephone %} · {{ mill.telephone }}{% endif %}</p>
+
+  <h2>{% trans "Lignes actives" %}</h2>
+  {% if lines %}
+  <ul class="stat-list">
+    {% for line in lines %}
+    <li>
+      <strong>{{ line.nom }}</strong>
+      — {{ line.capacite_kg_h }} kg/h
+      ({% blocktrans with minutes=line.tampon_minutes %}tampon {{ minutes }} min{% endblocktrans %})
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="meta">{% trans "Aucune ligne active." %}</p>
+  {% endif %}
+
+  <h2>{% trans "Demander un créneau" %}</h2>
+  {% if can_book %}
+  <form method="post" class="form-stack narrow" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <label class="field">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {{ field.errors }}
+      </label>
+    {% endfor %}
+    <button type="submit" class="btn">{% trans "Envoyer la demande" %}</button>
+  </form>
+  {% elif not user.is_authenticated %}
+  <p class="meta">
+    <a href="{% url 'login' %}?next={{ request.path }}">{% trans "Connectez-vous" %}</a>
+    {% trans "en tant qu'agriculteur pour réserver." %}
+  </p>
+  {% else %}
+  <p class="meta">{% trans "Seuls les comptes agriculteurs peuvent créer une réservation." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

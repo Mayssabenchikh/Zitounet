@@ -1,0 +1,576 @@
+# ZitouNet — traductions applicatives.
+msgid ""
+msgstr "Project-Id-Version: ZitouNet\nLanguage: ar\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Active"
+msgstr "نشطة"
+
+msgid "Administrateur"
+msgstr "مسؤول النظام"
+
+msgid "Agent"
+msgstr "موظف"
+
+msgid "Agent d'huilerie"
+msgstr "موظف المعصرة"
+
+msgid "Agriculteur"
+msgstr "مزارع"
+
+msgid "Annulée"
+msgstr "ملغاة"
+
+msgid "Aucune opération en cours n'est enregistrée."
+msgstr "لم يتم تسجيل أي عملية جارية."
+
+msgid "Aucune plage d'ouverture ne couvre entièrement ce créneau."
+msgstr "هذا الموعد غير مشمول بالكامل بساعات العمل."
+
+msgid "Autre indisponibilité"
+msgstr "عدم توفر لسبب آخر"
+
+msgid "Brouillon"
+msgstr "مسودة"
+
+msgid "Ce compte ne peut pas être habilité comme membre de l'huilerie."
+msgstr "لا يمكن منح هذا الحساب صلاحيات عضو في المعصرة."
+
+msgid "Ce compte utilisateur est inactif ou introuvable."
+msgstr "هذا الحساب غير نشط أو غير موجود."
+
+msgid "Ce créneau est déjà réservé."
+msgstr "هذا الموعد محجوز بالفعل."
+
+msgid "Certains champs ne sont pas modifiables par cette action."
+msgstr "لا يمكن تعديل بعض الحقول بهذا الإجراء."
+
+msgid "Cette demande de réservation a expiré."
+msgstr "انتهت صلاحية طلب الحجز هذا."
+
+msgid "Cette huilerie n'est pas active."
+msgstr "هذه المعصرة غير نشطة."
+
+msgid "Cette indisponibilité est déjà clôturée."
+msgstr "تم إغلاق فترة عدم التوفر هذه بالفعل."
+
+msgid "Cette ligne est inactive."
+msgstr "خط العصر هذا غير نشط."
+
+msgid "Cette transition de réservation n'est pas autorisée."
+msgstr "لا يُسمح بتغيير حالة الحجز بهذه الطريقة."
+
+msgid "Confirmée"
+msgstr "مؤكدة"
+
+msgid "Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
+msgstr "إحداثيات GPS غير صالحة: خط الطول بين ‎-180 و180، وخط العرض بين ‎-90 و90."
+
+msgid "Création de la réservation"
+msgstr "تم إنشاء الحجز"
+
+msgid "Date invalide."
+msgstr "التاريخ غير صالح."
+
+msgid "Deux décimales maximum sont autorisées."
+msgstr "يُسمح بمنزلتين عشريتين كحد أقصى."
+
+msgid "Délai de confirmation dépassé."
+msgstr "انتهت مهلة تأكيد الحجز."
+
+msgid "En attente"
+msgstr "في انتظار التأكيد"
+
+msgid "En cours"
+msgstr "قيد التنفيذ"
+
+msgid "Expirée"
+msgstr "منتهية الصلاحية"
+
+msgid "Fermée"
+msgstr "مغلقة"
+
+msgid "Gestionnaire"
+msgstr "مدير المعصرة"
+
+msgid "Gouvernorat invalide."
+msgstr "الولاية غير صالحة."
+
+msgid "Horaires d'ouverture modifiés."
+msgstr "تم تعديل ساعات العمل."
+
+msgid "Huilerie désactivée ou suspendue."
+msgstr "تم تعطيل المعصرة أو إيقافها."
+
+msgid "Huilerie introuvable."
+msgstr "لم يتم العثور على المعصرة."
+
+msgid "Identifiant invalide."
+msgstr "المعرّف غير صالح."
+
+msgid "Incident pendant la trituration"
+msgstr "حادث أثناء العصر"
+
+msgid "Indisponibilité introuvable."
+msgstr "لم يتم العثور على فترة عدم التوفر."
+
+msgid "L'huilerie est fermée sur ce créneau."
+msgstr "المعصرة مغلقة خلال هذا الموعد."
+
+msgid "La date doit inclure un fuseau horaire."
+msgstr "يجب أن يتضمن التاريخ منطقة زمنية."
+
+msgid "La durée calculée dépasse les limites autorisées."
+msgstr "المدة المحسوبة تتجاوز الحدود المسموح بها."
+
+msgid "La fin doit être postérieure au début."
+msgstr "يجب أن تكون النهاية بعد البداية."
+
+msgid "La ligne est indisponible pendant cette période."
+msgstr "خط العصر غير متاح خلال هذه الفترة."
+
+msgid "La longitude et la latitude doivent être fournies ensemble."
+msgstr "يجب إدخال خط الطول وخط العرض معًا."
+
+msgid "La période doit se terminer dans le futur."
+msgstr "يجب أن تنتهي الفترة في المستقبل."
+
+msgid "La quantité doit être positive et finie."
+msgstr "يجب أن تكون الكمية موجبة ومحدودة."
+
+#, python-format
+msgid "La réservation #%(id)s doit être replanifiée."
+msgstr "يلزم إعادة جدولة الحجز رقم %(id)s."
+
+msgid "La trituration ne peut pas commencer avant le créneau prévu."
+msgstr "لا يمكن بدء العصر قبل الموعد المحدد."
+
+msgid "Le créneau doit être dans le futur."
+msgstr "يجب أن يكون الموعد في المستقبل."
+
+msgid "Le motif doit être un texte."
+msgstr "يجب أن يكون السبب نصًا."
+
+msgid "Le rayon doit être supérieur à 0 et inférieur ou égal à 500 km."
+msgstr "يجب أن يكون نصف القطر أكبر من 0 ولا يتجاوز 500 كم."
+
+msgid "Le texte est vide, invalide ou trop long."
+msgstr "النص فارغ أو غير صالح أو طويل جدًا."
+
+msgid "Les données ont changé. Veuillez réessayer."
+msgstr "تغيرت البيانات. يُرجى المحاولة مجددًا."
+
+msgid "Les horaires réels de l'opération sont incohérents."
+msgstr "أوقات العملية الفعلية غير متسقة."
+
+msgid "Ligne de trituration introuvable."
+msgstr "لم يتم العثور على خط العصر."
+
+msgid "Maintenance"
+msgstr "صيانة"
+
+msgid "Membre de l'huilerie introuvable."
+msgstr "لم يتم العثور على عضو المعصرة."
+
+msgid "Nature d'indisponibilité invalide."
+msgstr "نوع عدم التوفر غير صالح."
+
+msgid "Notification introuvable."
+msgstr "لم يتم العثور على الإشعار."
+
+msgid "Ouverte"
+msgstr "مفتوحة"
+
+msgid "Panne technique"
+msgstr "عطل فني"
+
+msgid "Paramètres de durée invalides."
+msgstr "معطيات حساب المدة غير صالحة."
+
+msgid "Paramètres ou activation de la ligne modifiés."
+msgstr "تم تعديل إعدادات خط العصر أو حالة تفعيله."
+
+msgid "Plage d'ouverture introuvable."
+msgstr "لم يتم العثور على فترة العمل."
+
+msgid "Propriétaire"
+msgstr "صاحب المعصرة"
+
+msgid "Quantité invalide."
+msgstr "الكمية غير صالحة."
+
+msgid "Quantité trop élevée."
+msgstr "الكمية أكبر من الحد المسموح به."
+
+msgid "Refusée"
+msgstr "مرفوضة"
+
+msgid "Replanification nécessaire"
+msgstr "إعادة الجدولة مطلوبة"
+
+msgid "Réservation introuvable."
+msgstr "لم يتم العثور على الحجز."
+
+#, python-format
+msgid "Réservations expirées : %(count)s"
+msgstr "الحجوزات المنتهية الصلاحية: %(count)s"
+
+msgid "Résolvez les indisponibilités en cours avant de réactiver la ligne."
+msgstr "يجب إنهاء فترات عدم التوفر الجارية قبل إعادة تفعيل خط العصر."
+
+msgid "Rôle local invalide."
+msgstr "الدور المحلي غير صالح."
+
+#, python-format
+msgid "Scénario fictif prêt. Réservation : %(id)s"
+msgstr "السيناريو التجريبي جاهز. الحجز: %(id)s"
+
+msgid "Seul un agriculteur peut réserver."
+msgstr "يمكن للمزارع فقط إجراء الحجز."
+
+msgid "Statut invalide."
+msgstr "الحالة غير صالحة."
+
+msgid "Suspendue"
+msgstr "موقوفة"
+
+msgid "Terminée"
+msgstr "مكتملة"
+
+msgid "Un compte existant utilise un identifiant de démonstration."
+msgstr "يوجد حساب يستخدم معرّفًا مخصصًا للعرض التجريبي."
+
+#, python-format
+msgid "Un incident affecte la trituration de la réservation #%(id)s."
+msgstr "يؤثر حادث على عملية العصر للحجز رقم %(id)s."
+
+msgid "Un motif est obligatoire pour cette décision."
+msgstr "يجب توضيح سبب هذا القرار."
+
+msgid "Un nombre entier dans les limites autorisées est requis."
+msgstr "يجب إدخال عدد صحيح ضمن الحدود المسموح بها."
+
+msgid "Un nombre fini est requis."
+msgstr "يجب إدخال عدد محدود."
+
+msgid "Un propriétaire actif est requis."
+msgstr "يجب تحديد صاحب معصرة لديه حساب نشط."
+
+msgid "Une indisponibilité commencée doit être résolue, pas annulée."
+msgstr "يجب إنهاء فترة عدم التوفر التي بدأت بالفعل، ولا يمكن إلغاؤها."
+
+msgid "Une indisponibilité future doit être annulée, pas résolue."
+msgstr "يجب إلغاء فترة عدم التوفر المستقبلية، ولا يمكن تسجيلها كعطل تم إصلاحه."
+
+msgid "Une trituration est déjà en cours sur cette ligne."
+msgstr "تجري عملية عصر بالفعل على هذا الخط."
+
+msgid "Une valeur booléenne est requise."
+msgstr "يجب إدخال قيمة صحيحة أو خاطئة."
+
+msgid "Utilisateur non authentifié."
+msgstr "لم يتم تسجيل الدخول."
+
+msgid "Vous n'êtes pas autorisé à effectuer cette action."
+msgstr "ليست لديك صلاحية لتنفيذ هذا الإجراء."
+
+msgid "À replanifier"
+msgstr "تحتاج إلى إعادة جدولة"
+
+
+msgid "Une opération dépasse son horaire prévu ; sa fin réelle doit être enregistrée."
+msgstr "تجاوزت عملية موعد نهايتها المتوقع؛ يجب تسجيل وقت نهايتها الفعلي."
+
+msgid "L'attente maximale doit être comprise entre 0 et 10080 minutes."
+msgstr "يجب أن يكون أقصى تأخير بين 0 و10080 دقيقة."
+
+msgid "Le nombre de propositions doit être compris entre 1 et 20."
+msgstr "يجب أن يكون عدد الاقتراحات بين 1 و20."
+
+msgid "Un créneau couvre la quantité demandée à l'heure souhaitée."
+msgstr "يتسع الموعد للكمية المطلوبة في الوقت الذي اخترته."
+
+msgid "Premier créneau compatible dans l'attente maximale choisie."
+msgstr "أقرب موعد متوافق ضمن أقصى تأخير اخترته."
+
+msgid "Ce nom d'utilisateur ou cette adresse email est déjà utilisé."
+msgstr "اسم المستخدم أو البريد الإلكتروني مستخدم بالفعل."
+
+msgid "Identifiants invalides ou compte inactif."
+msgstr "بيانات الدخول غير صحيحة أو الحساب غير نشط."
+
+msgid "La vérification de sécurité a échoué. Rechargez la session et réessayez."
+msgstr "فشل التحقق الأمني. أعد تحميل الجلسة ثم حاول مجددًا."
+
+msgid "La recherche doit couvrir une période positive de sept jours maximum."
+msgstr "يجب أن تغطي عملية البحث فترة موجبة لا تتجاوز سبعة أيام."
+
+
+msgid "Origine non vérifiée"
+msgstr "مصدر غير متحقق منه"
+
+msgid "Données réelles validées"
+msgstr "بيانات حقيقية تم التحقق منها"
+
+msgid "Données fictives"
+msgstr "بيانات افتراضية"
+
+msgid "Historique insuffisant"
+msgstr "سجل غير كافٍ"
+
+msgid "Modèle expérimental évalué"
+msgstr "نموذج تجريبي تم تقييمه"
+
+msgid "Durée calculée par la formule de référence ; aucun modèle prédictif validé n'est actif."
+msgstr "تُحسب المدة بالصيغة المرجعية؛ لا يوجد نموذج تنبؤ معتمد قيد التشغيل."
+
+msgid "Origine des données invalide."
+msgstr "مصدر البيانات غير صالح."
+
+msgid "Un motif de qualification est requis (2 000 caractères maximum)."
+msgstr "يجب تقديم سبب للتحقق (2000 حرف كحد أقصى)."
+
+msgid "Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
+msgstr "لا يمكن تحويل عملية افتراضية إلى بيانات حقيقية أو غير متحقق منها."
+
+msgid "Seule une opération terminée peut être qualifiée comme réelle."
+msgstr "يمكن التحقق من العمليات المكتملة فقط باعتبارها حقيقية."
+
+msgid "Opération introuvable."
+msgstr "العملية غير موجودة."
+
+msgid "Aucune autre huilerie compatible n'a été trouvée dans ces limites."
+msgstr "لم يتم العثور على معصرة أخرى مناسبة ضمن هذه الحدود."
+
+msgid "Autre huilerie proposée"
+msgstr "اقتراح معصرة بديلة"
+
+msgid "La position de l'huilerie initiale est nécessaire pour proposer une alternative."
+msgstr "موقع المعصرة الأصلية ضروري لاقتراح بديل."
+
+msgid "La période doit être positive et ne pas dépasser 366 jours."
+msgstr "يجب أن تكون المدة موجبة وألا تتجاوز 366 يوماً."
+
+msgid "La réservation #%(id)s a été annulée."
+msgstr "تم إلغاء الحجز رقم %(id)s."
+
+msgid "La réservation #%(id)s a été refusée."
+msgstr "تم رفض الحجز رقم %(id)s."
+
+msgid "La réservation #%(id)s est confirmée."
+msgstr "تم تأكيد الحجز رقم %(id)s."
+
+msgid "La réservation a changé. Relancez la recherche d'alternative."
+msgstr "تغيّر الحجز. أعد البحث عن بديل."
+
+msgid "Le début et la fin de période doivent être fournis ensemble."
+msgstr "يجب تحديد بداية الفترة ونهايتها معاً."
+
+msgid "Nouvel horaire demandé"
+msgstr "طلب موعد جديد"
+
+msgid "Panne affectant la réservation"
+msgstr "عطل يؤثر على الحجز"
+
+msgid "Réservation annulée"
+msgstr "تم إلغاء الحجز"
+
+msgid "Réservation confirmée"
+msgstr "تم تأكيد الحجز"
+
+msgid "Réservation refusée"
+msgstr "تم رفض الحجز"
+
+msgid "Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."
+msgstr "تم طلب موعد جديد للحجز رقم %(id)s؛ لا يزال التأكيد ضرورياً."
+
+msgid "Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."
+msgstr "تم اقتراح معصرة أخرى للحجز رقم %(id)s. تحقّق من الموعد قبل الحجز."
+
+msgid "Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."
+msgstr "عطل يؤثر على الحجز رقم %(id)s؛ يجب إعادة الجدولة."
+
+msgid "ZitouNet — Réinitialisation de votre mot de passe"
+msgstr "زيتونت — إعادة تعيين كلمة المرور"
+
+msgid "Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce lien pour choisir un nouveau mot de passe :"
+msgstr "لقد طلبت إعادة تعيين كلمة المرور في زيتونت. افتح هذا الرابط لاختيار كلمة مرور جديدة:"
+
+msgid "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
+msgstr "هذا الرابط مؤقت ولا يمكن استخدامه إلا مرة واحدة."
+
+msgid "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+msgstr "إذا لم تطلب إعادة التعيين، فتجاهل هذه الرسالة."
+
+msgid "Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé."
+msgstr "إذا كان هناك حساب نشط مرتبط بهذا العنوان، فسيتم إرسال رابط لإعادة تعيين كلمة المرور."
+
+msgid "Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau lien."
+msgstr "رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا."
+
+msgid "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe."
+msgstr "تمت إعادة تعيين كلمة المرور. سجل الدخول بكلمة المرور الجديدة."
+
+msgid "Activez votre compte ZitouNet"
+msgstr "فعّل حسابك في زيتونت"
+
+msgid "Ce lien d’activation est invalide, expiré ou déjà utilisé."
+msgstr "رابط التفعيل غير صالح أو منتهي الصلاحية أو مستخدم مسبقًا."
+
+msgid "Compte créé. Consultez votre email pour activer votre compte."
+msgstr "تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتفعيله."
+
+msgid "Si cette adresse correspond à un compte en attente, un lien d’activation sera envoyé."
+msgstr "إذا كان هذا العنوان مرتبطًا بحساب بانتظار التفعيل، فسيتم إرسال رابط تفعيل."
+
+msgid "Votre compte est activé. Vous pouvez maintenant vous connecter."
+msgstr "تم تفعيل حسابك. يمكنك تسجيل الدخول الآن."
+
+msgid "user"
+msgstr "مستخدم"
+
+msgid "users"
+msgstr "مستخدمون"
+
+msgid "Nouvelle demande de réservation"
+msgstr "طلب حجز جديد"
+
+msgid "La trituration a commencé"
+msgstr "بدأت عملية عصر الزيتون"
+
+msgid "La trituration est terminée"
+msgstr "اكتملت عملية عصر الزيتون"
+
+msgid "Réinitialiser mon mot de passe"
+msgstr "إعادة تعيين كلمة المرور"
+
+msgid "Archivée"
+msgstr "مؤرشفة"
+
+msgid "Une huilerie archivée ne peut plus être modifiée."
+msgstr "لا يمكن تعديل المعصرة المؤرشفة."
+
+msgid "Utilisez l’action d’archivage pour conserver l’historique."
+msgstr "استخدم إجراء الأرشفة للحفاظ على السجل."
+
+msgid "Huilerie archivée ; les demandes futures doivent être replanifiées."
+msgstr "أُرشفت المعصرة؛ يجب إعادة جدولة الحجوزات المستقبلية."
+
+msgid "Action non autorisée pour cette réservation."
+msgstr "هذا الإجراء غير مسموح لهذه الحجز."
+
+msgid "Adresse email"
+msgstr "البريد الإلكتروني"
+
+msgid "Confirmation"
+msgstr "تأكيد"
+
+msgid "Confirmation du mot de passe"
+msgstr "تأكيد كلمة المرور"
+
+msgid "Connectez-vous pour réserver un créneau."
+msgstr "سجّل الدخول لحجز موعد."
+
+msgid "Connexion réussie."
+msgstr "تم تسجيل الدخول بنجاح."
+
+msgid "Demande de réservation créée."
+msgstr "تم إنشاء طلب الحجز."
+
+msgid "Début prévu"
+msgstr "وقت البداية المتوقع"
+
+msgid "Gouvernorat"
+msgstr "الولاية"
+
+msgid "Langue préférée"
+msgstr "اللغة المفضلة"
+
+msgid "Les mots de passe ne correspondent pas."
+msgstr "كلمتا المرور غير متطابقتين."
+
+msgid "Ligne (optionnel)"
+msgstr "الخط (اختياري)"
+
+msgid "Ligne de trituration"
+msgstr "خط العصر"
+
+msgid "Mot de passe"
+msgstr "كلمة المرور"
+
+msgid "Mot de passe actuel"
+msgstr "كلمة المرور الحالية"
+
+msgid "Mot de passe actuel incorrect."
+msgstr "كلمة المرور الحالية غير صحيحة."
+
+msgid "Mot de passe modifié."
+msgstr "تم تحديث كلمة المرور."
+
+msgid "Motif"
+msgstr "السبب"
+
+msgid "Motif (optionnel)"
+msgstr "السبب (اختياري)"
+
+msgid "Nom"
+msgstr "اللقب"
+
+msgid "Nom d'utilisateur"
+msgstr "اسم المستخدم"
+
+msgid "Nouveau début"
+msgstr "وقت بداية جديد"
+
+msgid "Nouveau mot de passe"
+msgstr "كلمة مرور جديدة"
+
+msgid "Observation"
+msgstr "ملاحظة"
+
+msgid "Profil mis à jour."
+msgstr "تم تحديث الملف الشخصي."
+
+msgid "Prénom"
+msgstr "الاسم"
+
+msgid "Quantité estimée (kg)"
+msgstr "الكمية المقدّرة (كغ)"
+
+msgid "Quantité réelle (kg)"
+msgstr "الكمية الفعلية (كغ)"
+
+msgid "Réservation annulée."
+msgstr "تم إلغاء الحجز."
+
+msgid "Réservation confirmée."
+msgstr "تم تأكيد الحجز."
+
+msgid "Réservation marquée à replanifier."
+msgstr "تم تعليم الحجز لإعادة الجدولة."
+
+msgid "Réservation refusée."
+msgstr "تم رفض الحجز."
+
+msgid "Réservation replanifiée."
+msgstr "تمت إعادة جدولة الحجز."
+
+msgid "Rôle"
+msgstr "الدور"
+
+msgid "Trituration démarrée."
+msgstr "بدأ العصر."
+
+msgid "Trituration terminée."
+msgstr "انتهى العصر."
+
+msgid "Téléphone"
+msgstr "الهاتف"
+
+msgid "Vous êtes déconnecté."
+msgstr "تم تسجيل الخروج."
+
+msgid "ex. Sfax"
+msgstr "مثال: صفاقس"
+
+msgid "Email ou nom d'utilisateur"
+msgstr "البريد الإلكتروني أو اسم المستخدم"

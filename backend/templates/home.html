@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}ZitouNet — {% trans "Accueil" %}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">ZitouNet</p>
+  <h1>{% trans "Réservez votre créneau de trituration" %}</h1>
+  <p class="lede">
+    {% trans "Plateforme académique pour planifier les passages en huilerie, suivre les opérations et coordonner agriculteurs, propriétaires et agents." %}
+  </p>
+  <div class="cta-row">
+    <a class="btn" href="{% url 'mill_list' %}">{% trans "Voir les huileries" %}</a>
+    {% if not is_authenticated %}
+      <a class="btn btn-ghost" href="{% url 'register' %}">{% trans "Créer un compte" %}</a>
+    {% else %}
+      <a class="btn btn-ghost" href="{% url 'dashboard' %}">{% trans "Mon espace" %}</a>
+    {% endif %}
+  </div>
+  <p class="meta">{% blocktrans count counter=mills_count %}{{ counter }} huilerie active{% plural %}{{ counter }} huileries actives{% endblocktrans %}</p>
+</section>
+
+{% if is_authenticated and stats %}
+<section class="section">
+  <h2>{% trans "Aperçu" %}</h2>
+  <ul class="stat-list">
+    <li><strong>{{ stats.reservations }}</strong> {% trans "réservations" %}</li>
+    <li><strong>{{ stats.operations_terminees }}</strong> {% trans "opérations terminées" %}</li>
+    <li><strong>{{ stats.huileries_actives_accessibles }}</strong> {% trans "huileries accessibles" %}</li>
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

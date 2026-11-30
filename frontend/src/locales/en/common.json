@@ -1,0 +1,15 @@
+{
+  "brand": "ZitouNet",
+  "tagline": "Moving the harvest forward, together.",
+  "language": "Language",
+  "mapNav": "Find an olive mill",
+  "about": "About",
+  "loading": "Loading…",
+  "retry": "Try again",
+  "close": "Close",
+  "networkError": "The server could not be reached. Please try again shortly.",
+  "previous": "Previous",
+  "next": "Next",
+  "page": "Page {{page}}",
+  "notFound": "This page could not be found."
+}

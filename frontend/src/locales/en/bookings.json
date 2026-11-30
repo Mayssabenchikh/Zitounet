@@ -1,0 +1,16 @@
+{
+  "checkTitle": "A time slot for your harvest",
+  "quantity": "Estimated quantity (kg)",
+  "start": "Preferred start — Tunisia time",
+  "check": "Check this time slot",
+  "checking": "Checking the time slot…",
+  "available": "Time slot available",
+  "unavailable": "No line is available at this time",
+  "noLines": "This olive mill has no active processing line.",
+  "duration": "{{amount}} min, including preparation",
+  "interval": "From {{start}} to {{end}}",
+  "notReserved": "Availability may change. This check does not create a booking.",
+  "invalidQuantity": "Enter a positive quantity with at most two decimal places.",
+  "invalidDate": "Choose a future date and time in Tunisia time.",
+  "forQuantity": "Availability check for {{amount}} kg"
+}

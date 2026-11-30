@@ -1,0 +1,9 @@
+{{ subject }}
+
+Votre réservation n°{{ booking_id }} auprès de {{ mill_name }} ({{ line_name }}) est concernée.
+Créneau : {{ start }} (heure de Tunisie).
+{% if motif %}Information : {{ motif }}{% endif %}
+
+Connectez-vous à ZitouNet pour consulter le détail et les prochaines actions disponibles.
+
+ZitouNet — La récolte, en confiance.

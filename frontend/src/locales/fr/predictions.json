@@ -1,0 +1,20 @@
+{
+  "title": "Estimation des durées",
+  "production": "Créneaux : formule de référence active.",
+  "formula": "Quantité ÷ capacité × 60 + tampon, arrondi au quart d’heure supérieur.",
+  "eligible": "Opérations réelles éligibles : {{total}}.",
+  "excluded": "Opérations exclues : {{total}}.",
+  "qualification": "Seules les opérations terminées, vérifiées par un administrateur, avec contexte conservé et sans incident connu sont retenues.",
+  "real": "Évaluation sur données réelles",
+  "simulation": "Simulation — données fictives uniquement",
+  "noEvaluation": "Aucune évaluation enregistrée.",
+  "insufficient": "Historique insuffisant",
+  "evaluated": "Évaluation expérimentale",
+  "split": "Entraînement : {{train}} ; validation chronologique : {{test}}.",
+  "noMetric": "Erreur moyenne non mesurable avec cet historique.",
+  "mae": "Erreur absolue moyenne du modèle (MAE)",
+  "baselineMae": "Erreur de la formule sur les mêmes opérations",
+  "roundedMae": "Erreur du modèle après arrondi au quart d’heure",
+  "minutes": "{{value}} min",
+  "experimental": "Les simulations ne démontrent aucune fiabilité réelle. Les modèles expérimentaux ne modifient pas les créneaux. Une validation métier et prospective reste nécessaire."
+}

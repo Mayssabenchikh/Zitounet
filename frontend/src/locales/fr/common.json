@@ -1,0 +1,15 @@
+{
+  "brand": "ZitouNet",
+  "tagline": "La récolte avance, ensemble.",
+  "language": "Langue",
+  "mapNav": "Trouver une huilerie",
+  "about": "À propos",
+  "loading": "Chargement…",
+  "retry": "Réessayer",
+  "close": "Fermer",
+  "networkError": "La connexion au serveur a échoué. Réessayez dans un instant.",
+  "previous": "Précédent",
+  "next": "Suivant",
+  "page": "Page {{page}}",
+  "notFound": "Cette page est introuvable."
+}

@@ -1,0 +1,51 @@
+{% load static i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ZitouNet{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/mvt.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{% url 'home' %}">ZitouNet</a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="{% url 'mill_list' %}">{% trans "Huileries" %}</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}">{% trans "Tableau de bord" %}</a>
+          <a href="{% url 'booking_list' %}">{% trans "Réservations" %}</a>
+          <a href="{% url 'profile' %}">{% trans "Profil" %}</a>
+          <form class="inline-form" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="linkish">{% trans "Déconnexion" %}</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">{% trans "Connexion" %}</a>
+          <a class="btn btn-small" href="{% url 'register' %}">{% trans "Inscription" %}</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% if messages %}
+  <div class="shell messages" role="status">
+    {% for message in messages %}
+      <p class="message message-{{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="shell main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p>ZitouNet — {% trans "Réservation de créneaux de trituration" %} · Django MVT</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Connexion" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section narrow">
+  <h1>{% trans "Connexion" %}</h1>
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <label class="field">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {{ field.errors }}
+      </label>
+    {% endfor %}
+    <button type="submit" class="btn">{% trans "Se connecter" %}</button>
+  </form>
+  <p class="meta">
+    {% trans "Pas encore de compte ?" %}
+    <a href="{% url 'register' %}">{% trans "S'inscrire" %}</a>
+  </p>
+</section>
+{% endblock %}

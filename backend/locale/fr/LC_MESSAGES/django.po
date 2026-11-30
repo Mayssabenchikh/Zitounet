@@ -1,0 +1,577 @@
+# ZitouNet — traductions applicatives.
+msgid ""
+msgstr "Project-Id-Version: ZitouNet\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Active"
+msgstr "Active"
+
+msgid "Administrateur"
+msgstr "Administrateur"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Agent d'huilerie"
+msgstr "Agent d'huilerie"
+
+msgid "Agriculteur"
+msgstr "Agriculteur"
+
+msgid "Annulée"
+msgstr "Annulée"
+
+msgid "Aucune opération en cours n'est enregistrée."
+msgstr "Aucune opération en cours n'est enregistrée."
+
+msgid "Aucune plage d'ouverture ne couvre entièrement ce créneau."
+msgstr "Aucune plage d'ouverture ne couvre entièrement ce créneau."
+
+msgid "Autre indisponibilité"
+msgstr "Autre indisponibilité"
+
+msgid "Brouillon"
+msgstr "Brouillon"
+
+msgid "Ce compte ne peut pas être habilité comme membre de l'huilerie."
+msgstr "Ce compte ne peut pas être habilité comme membre de l'huilerie."
+
+msgid "Ce compte utilisateur est inactif ou introuvable."
+msgstr "Ce compte utilisateur est inactif ou introuvable."
+
+msgid "Ce créneau est déjà réservé."
+msgstr "Ce créneau est déjà réservé."
+
+msgid "Certains champs ne sont pas modifiables par cette action."
+msgstr "Certains champs ne sont pas modifiables par cette action."
+
+msgid "Cette demande de réservation a expiré."
+msgstr "Cette demande de réservation a expiré."
+
+msgid "Cette huilerie n'est pas active."
+msgstr "Cette huilerie n'est pas active."
+
+msgid "Cette indisponibilité est déjà clôturée."
+msgstr "Cette indisponibilité est déjà clôturée."
+
+msgid "Cette ligne est inactive."
+msgstr "Cette ligne est inactive."
+
+msgid "Cette transition de réservation n'est pas autorisée."
+msgstr "Cette transition de réservation n'est pas autorisée."
+
+msgid "Confirmée"
+msgstr "Confirmée"
+
+msgid "Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
+msgstr "Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
+
+msgid "Création de la réservation"
+msgstr "Création de la réservation"
+
+msgid "Date invalide."
+msgstr "Date invalide."
+
+msgid "Deux décimales maximum sont autorisées."
+msgstr "Deux décimales maximum sont autorisées."
+
+msgid "Délai de confirmation dépassé."
+msgstr "Délai de confirmation dépassé."
+
+msgid "En attente"
+msgstr "En attente"
+
+msgid "En cours"
+msgstr "En cours"
+
+msgid "Expirée"
+msgstr "Expirée"
+
+msgid "Fermée"
+msgstr "Fermée"
+
+msgid "Gestionnaire"
+msgstr "Gestionnaire"
+
+msgid "Gouvernorat invalide."
+msgstr "Gouvernorat invalide."
+
+msgid "Horaires d'ouverture modifiés."
+msgstr "Horaires d'ouverture modifiés."
+
+msgid "Huilerie désactivée ou suspendue."
+msgstr "Huilerie désactivée ou suspendue."
+
+msgid "Huilerie introuvable."
+msgstr "Huilerie introuvable."
+
+msgid "Identifiant invalide."
+msgstr "Identifiant invalide."
+
+msgid "Incident pendant la trituration"
+msgstr "Incident pendant la trituration"
+
+msgid "Indisponibilité introuvable."
+msgstr "Indisponibilité introuvable."
+
+msgid "L'huilerie est fermée sur ce créneau."
+msgstr "L'huilerie est fermée sur ce créneau."
+
+msgid "La date doit inclure un fuseau horaire."
+msgstr "La date doit inclure un fuseau horaire."
+
+msgid "La durée calculée dépasse les limites autorisées."
+msgstr "La durée calculée dépasse les limites autorisées."
+
+msgid "La fin doit être postérieure au début."
+msgstr "La fin doit être postérieure au début."
+
+msgid "La ligne est indisponible pendant cette période."
+msgstr "La ligne est indisponible pendant cette période."
+
+msgid "La longitude et la latitude doivent être fournies ensemble."
+msgstr "La longitude et la latitude doivent être fournies ensemble."
+
+msgid "La période doit se terminer dans le futur."
+msgstr "La période doit se terminer dans le futur."
+
+msgid "La quantité doit être positive et finie."
+msgstr "La quantité doit être positive et finie."
+
+#, python-format
+msgid "La réservation #%(id)s doit être replanifiée."
+msgstr "La réservation #%(id)s doit être replanifiée."
+
+msgid "La trituration ne peut pas commencer avant le créneau prévu."
+msgstr "La trituration ne peut pas commencer avant le créneau prévu."
+
+msgid "Le créneau doit être dans le futur."
+msgstr "Le créneau doit être dans le futur."
+
+msgid "Le motif doit être un texte."
+msgstr "Le motif doit être un texte."
+
+msgid "Le rayon doit être supérieur à 0 et inférieur ou égal à 500 km."
+msgstr "Le rayon doit être supérieur à 0 et inférieur ou égal à 500 km."
+
+msgid "Le texte est vide, invalide ou trop long."
+msgstr "Le texte est vide, invalide ou trop long."
+
+msgid "Les données ont changé. Veuillez réessayer."
+msgstr "Les données ont changé. Veuillez réessayer."
+
+msgid "Les horaires réels de l'opération sont incohérents."
+msgstr "Les horaires réels de l'opération sont incohérents."
+
+msgid "Ligne de trituration introuvable."
+msgstr "Ligne de trituration introuvable."
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Membre de l'huilerie introuvable."
+msgstr "Membre de l'huilerie introuvable."
+
+msgid "Nature d'indisponibilité invalide."
+msgstr "Nature d'indisponibilité invalide."
+
+msgid "Notification introuvable."
+msgstr "Notification introuvable."
+
+msgid "Ouverte"
+msgstr "Ouverte"
+
+msgid "Panne technique"
+msgstr "Panne technique"
+
+msgid "Paramètres de durée invalides."
+msgstr "Paramètres de durée invalides."
+
+msgid "Paramètres ou activation de la ligne modifiés."
+msgstr "Paramètres ou activation de la ligne modifiés."
+
+msgid "Plage d'ouverture introuvable."
+msgstr "Plage d'ouverture introuvable."
+
+msgid "Propriétaire"
+msgstr "Propriétaire"
+
+msgid "Quantité invalide."
+msgstr "Quantité invalide."
+
+msgid "Quantité trop élevée."
+msgstr "Quantité trop élevée."
+
+msgid "Refusée"
+msgstr "Refusée"
+
+msgid "Replanification nécessaire"
+msgstr "Replanification nécessaire"
+
+msgid "Réservation introuvable."
+msgstr "Réservation introuvable."
+
+#, python-format
+msgid "Réservations expirées : %(count)s"
+msgstr "Réservations expirées : %(count)s"
+
+msgid "Résolvez les indisponibilités en cours avant de réactiver la ligne."
+msgstr "Résolvez les indisponibilités en cours avant de réactiver la ligne."
+
+msgid "Rôle local invalide."
+msgstr "Rôle local invalide."
+
+#, python-format
+msgid "Scénario fictif prêt. Réservation : %(id)s"
+msgstr "Scénario fictif prêt. Réservation : %(id)s"
+
+msgid "Seul un agriculteur peut réserver."
+msgstr "Seul un agriculteur peut réserver."
+
+msgid "Statut invalide."
+msgstr "Statut invalide."
+
+msgid "Suspendue"
+msgstr "Suspendue"
+
+msgid "Terminée"
+msgstr "Terminée"
+
+msgid "Un compte existant utilise un identifiant de démonstration."
+msgstr "Un compte existant utilise un identifiant de démonstration."
+
+#, python-format
+msgid "Un incident affecte la trituration de la réservation #%(id)s."
+msgstr "Un incident affecte la trituration de la réservation #%(id)s."
+
+msgid "Un motif est obligatoire pour cette décision."
+msgstr "Un motif est obligatoire pour cette décision."
+
+msgid "Un nombre entier dans les limites autorisées est requis."
+msgstr "Un nombre entier dans les limites autorisées est requis."
+
+msgid "Un nombre fini est requis."
+msgstr "Un nombre fini est requis."
+
+msgid "Un propriétaire actif est requis."
+msgstr "Un propriétaire actif est requis."
+
+msgid "Une indisponibilité commencée doit être résolue, pas annulée."
+msgstr "Une indisponibilité commencée doit être résolue, pas annulée."
+
+msgid "Une indisponibilité future doit être annulée, pas résolue."
+msgstr "Une indisponibilité future doit être annulée, pas résolue."
+
+msgid "Une trituration est déjà en cours sur cette ligne."
+msgstr "Une trituration est déjà en cours sur cette ligne."
+
+msgid "Une valeur booléenne est requise."
+msgstr "Une valeur booléenne est requise."
+
+msgid "Utilisateur non authentifié."
+msgstr "Utilisateur non authentifié."
+
+msgid "Vous n'êtes pas autorisé à effectuer cette action."
+msgstr "Vous n'êtes pas autorisé à effectuer cette action."
+
+msgid "À replanifier"
+msgstr "À replanifier"
+
+
+msgid "Une opération dépasse son horaire prévu ; sa fin réelle doit être enregistrée."
+msgstr "Une opération dépasse son horaire prévu ; sa fin réelle doit être enregistrée."
+
+msgid "L'attente maximale doit être comprise entre 0 et 10080 minutes."
+msgstr "L'attente maximale doit être comprise entre 0 et 10080 minutes."
+
+msgid "Le nombre de propositions doit être compris entre 1 et 20."
+msgstr "Le nombre de propositions doit être compris entre 1 et 20."
+
+msgid "Un créneau couvre la quantité demandée à l'heure souhaitée."
+msgstr "Un créneau couvre la quantité demandée à l'heure souhaitée."
+
+msgid "Premier créneau compatible dans l'attente maximale choisie."
+msgstr "Premier créneau compatible dans l'attente maximale choisie."
+
+msgid "Ce nom d'utilisateur ou cette adresse email est déjà utilisé."
+msgstr "Ce nom d'utilisateur ou cette adresse email est déjà utilisé."
+
+msgid "Identifiants invalides ou compte inactif."
+msgstr "Identifiants invalides ou compte inactif."
+
+msgid "La vérification de sécurité a échoué. Rechargez la session et réessayez."
+msgstr "La vérification de sécurité a échoué. Rechargez la session et réessayez."
+
+msgid "La recherche doit couvrir une période positive de sept jours maximum."
+msgstr "La recherche doit couvrir une période positive de sept jours maximum."
+
+
+msgid "Origine non vérifiée"
+msgstr "Origine non vérifiée"
+
+msgid "Données réelles validées"
+msgstr "Données réelles validées"
+
+msgid "Données fictives"
+msgstr "Données fictives"
+
+msgid "Historique insuffisant"
+msgstr "Historique insuffisant"
+
+msgid "Modèle expérimental évalué"
+msgstr "Modèle expérimental évalué"
+
+msgid "Durée calculée par la formule de référence ; aucun modèle prédictif validé n'est actif."
+msgstr "Durée calculée par la formule de référence ; aucun modèle prédictif validé n'est actif."
+
+msgid "Origine des données invalide."
+msgstr "Origine des données invalide."
+
+msgid "Un motif de qualification est requis (2 000 caractères maximum)."
+msgstr "Un motif de qualification est requis (2 000 caractères maximum)."
+
+msgid "Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
+msgstr "Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
+
+msgid "Seule une opération terminée peut être qualifiée comme réelle."
+msgstr "Seule une opération terminée peut être qualifiée comme réelle."
+
+msgid "Opération introuvable."
+msgstr "Opération introuvable."
+
+msgid "Aucune autre huilerie compatible n'a été trouvée dans ces limites."
+msgstr "Aucune autre huilerie compatible n'a été trouvée dans ces limites."
+
+msgid "Autre huilerie proposée"
+msgstr "Autre huilerie proposée"
+
+msgid "La position de l'huilerie initiale est nécessaire pour proposer une alternative."
+msgstr "La position de l'huilerie initiale est nécessaire pour proposer une alternative."
+
+msgid "La période doit être positive et ne pas dépasser 366 jours."
+msgstr "La période doit être positive et ne pas dépasser 366 jours."
+
+msgid "La réservation #%(id)s a été annulée."
+msgstr "La réservation #%(id)s a été annulée."
+
+msgid "La réservation #%(id)s a été refusée."
+msgstr "La réservation #%(id)s a été refusée."
+
+msgid "La réservation #%(id)s est confirmée."
+msgstr "La réservation #%(id)s est confirmée."
+
+msgid "La réservation a changé. Relancez la recherche d'alternative."
+msgstr "La réservation a changé. Relancez la recherche d'alternative."
+
+msgid "Le début et la fin de période doivent être fournis ensemble."
+msgstr "Le début et la fin de période doivent être fournis ensemble."
+
+msgid "Nouvel horaire demandé"
+msgstr "Nouvel horaire demandé"
+
+msgid "Panne affectant la réservation"
+msgstr "Panne affectant la réservation"
+
+msgid "Réservation annulée"
+msgstr "Réservation annulée"
+
+msgid "Réservation confirmée"
+msgstr "Réservation confirmée"
+
+msgid "Réservation refusée"
+msgstr "Réservation refusée"
+
+msgid "Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."
+msgstr "Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."
+
+msgid "Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."
+msgstr "Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."
+
+msgid "Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."
+msgstr "Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."
+
+msgid "ZitouNet — Réinitialisation de votre mot de passe"
+msgstr "ZitouNet — Réinitialisation de votre mot de passe"
+
+msgid "Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce lien pour choisir un nouveau mot de passe :"
+msgstr "Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce lien pour choisir un nouveau mot de passe :"
+
+msgid "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
+msgstr "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
+
+msgid "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+msgstr "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+
+msgid "Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé."
+msgstr "Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé."
+
+msgid "Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau lien."
+msgstr "Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau lien."
+
+msgid "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe."
+msgstr "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe."
+
+msgid "Activez votre compte ZitouNet"
+msgstr "Activez votre compte ZitouNet"
+
+msgid "Ce lien d’activation est invalide, expiré ou déjà utilisé."
+msgstr "Ce lien d’activation est invalide, expiré ou déjà utilisé."
+
+msgid "Compte créé. Consultez votre email pour activer votre compte."
+msgstr "Compte créé. Consultez votre email pour activer votre compte."
+
+msgid "Si cette adresse correspond à un compte en attente, un lien d’activation sera envoyé."
+msgstr "Si cette adresse correspond à un compte en attente, un lien d’activation sera envoyé."
+
+msgid "Votre compte est activé. Vous pouvez maintenant vous connecter."
+msgstr "Votre compte est activé. Vous pouvez maintenant vous connecter."
+
+msgid "user"
+msgstr "utilisateur"
+
+msgid "users"
+msgstr "utilisateurs"
+
+
+msgid "Nouvelle demande de réservation"
+msgstr "Nouvelle demande de réservation"
+
+msgid "La trituration a commencé"
+msgstr "La trituration a commencé"
+
+msgid "La trituration est terminée"
+msgstr "La trituration est terminée"
+
+msgid "Réinitialiser mon mot de passe"
+msgstr "Réinitialiser mon mot de passe"
+
+msgid "Archivée"
+msgstr "Archivée"
+
+msgid "Une huilerie archivée ne peut plus être modifiée."
+msgstr "Une huilerie archivée ne peut plus être modifiée."
+
+msgid "Utilisez l’action d’archivage pour conserver l’historique."
+msgstr "Utilisez l’action d’archivage pour conserver l’historique."
+
+msgid "Huilerie archivée ; les demandes futures doivent être replanifiées."
+msgstr "Huilerie archivée ; les demandes futures doivent être replanifiées."
+
+msgid "Action non autorisée pour cette réservation."
+msgstr "Action non autorisée pour cette réservation."
+
+msgid "Adresse email"
+msgstr "Adresse email"
+
+msgid "Confirmation"
+msgstr "Confirmation"
+
+msgid "Confirmation du mot de passe"
+msgstr "Confirmation du mot de passe"
+
+msgid "Connectez-vous pour réserver un créneau."
+msgstr "Connectez-vous pour réserver un créneau."
+
+msgid "Connexion réussie."
+msgstr "Connexion réussie."
+
+msgid "Demande de réservation créée."
+msgstr "Demande de réservation créée."
+
+msgid "Début prévu"
+msgstr "Début prévu"
+
+msgid "Gouvernorat"
+msgstr "Gouvernorat"
+
+msgid "Langue préférée"
+msgstr "Langue préférée"
+
+msgid "Les mots de passe ne correspondent pas."
+msgstr "Les mots de passe ne correspondent pas."
+
+msgid "Ligne (optionnel)"
+msgstr "Ligne (optionnel)"
+
+msgid "Ligne de trituration"
+msgstr "Ligne de trituration"
+
+msgid "Mot de passe"
+msgstr "Mot de passe"
+
+msgid "Mot de passe actuel"
+msgstr "Mot de passe actuel"
+
+msgid "Mot de passe actuel incorrect."
+msgstr "Mot de passe actuel incorrect."
+
+msgid "Mot de passe modifié."
+msgstr "Mot de passe modifié."
+
+msgid "Motif"
+msgstr "Motif"
+
+msgid "Motif (optionnel)"
+msgstr "Motif (optionnel)"
+
+msgid "Nom"
+msgstr "Nom"
+
+msgid "Nom d'utilisateur"
+msgstr "Nom d'utilisateur"
+
+msgid "Nouveau début"
+msgstr "Nouveau début"
+
+msgid "Nouveau mot de passe"
+msgstr "Nouveau mot de passe"
+
+msgid "Observation"
+msgstr "Observation"
+
+msgid "Profil mis à jour."
+msgstr "Profil mis à jour."
+
+msgid "Prénom"
+msgstr "Prénom"
+
+msgid "Quantité estimée (kg)"
+msgstr "Quantité estimée (kg)"
+
+msgid "Quantité réelle (kg)"
+msgstr "Quantité réelle (kg)"
+
+msgid "Réservation annulée."
+msgstr "Réservation annulée."
+
+msgid "Réservation confirmée."
+msgstr "Réservation confirmée."
+
+msgid "Réservation marquée à replanifier."
+msgstr "Réservation marquée à replanifier."
+
+msgid "Réservation refusée."
+msgstr "Réservation refusée."
+
+msgid "Réservation replanifiée."
+msgstr "Réservation replanifiée."
+
+msgid "Rôle"
+msgstr "Rôle"
+
+msgid "Trituration démarrée."
+msgstr "Trituration démarrée."
+
+msgid "Trituration terminée."
+msgstr "Trituration terminée."
+
+msgid "Téléphone"
+msgstr "Téléphone"
+
+msgid "Vous êtes déconnecté."
+msgstr "Vous êtes déconnecté."
+
+msgid "ex. Sfax"
+msgstr "ex. Sfax"
+
+msgid "Email ou nom d'utilisateur"
+msgstr "Email ou nom d'utilisateur"

@@ -1,0 +1,91 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { getSession, signOut } from './api'
+import { dashboardPath } from './features/auth/access'
+import type { Session, UserProfile } from './types'
+
+interface AuthContextValue {
+  user: UserProfile | null; pending: boolean; openLogin: (returnTo?: string) => void
+  sessionError: boolean
+  endSession: () => Promise<void>
+  logoutError: string
+  acceptSession: (session: Session) => Promise<void>; refresh: () => void
+}
+const AuthContext = createContext<AuthContextValue>({ user: null, pending: false, sessionError: false, openLogin: () => {},
+  endSession: async () => {},
+  logoutError: '',
+  acceptSession: async () => {}, refresh: () => {} })
+export function useAuth() { return useContext(AuthContext) }
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation(['auth', 'common'])
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [ending, setEnding] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  useEffect(() => { if (location.pathname === '/') setEnding(false) }, [location.pathname, ending])
+  const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getSession(signal),
+    refetchOnWindowFocus: true })
+  const user = session.error ? null : session.data?.user ?? null
+  const refresh = useCallback(() => { void client.invalidateQueries({ queryKey: ['session'] }) }, [client])
+  useEffect(() => {
+    if (!session.isPending && !user) {
+      void client.cancelQueries({ predicate: query => ['bookings', 'private'].includes(String(query.queryKey[0])) })
+      client.removeQueries({ predicate: query => ['bookings', 'private'].includes(String(query.queryKey[0])) })
+    }
+  }, [client, user, session.isPending])
+
+  async function acceptSession(next: Session) {
+    const privateQuery = (query: { queryKey: readonly unknown[] }) => ['bookings', 'private'].includes(String(query.queryKey[0]))
+    await client.cancelQueries({ predicate: privateQuery })
+    client.removeQueries({ predicate: privateQuery })
+    client.setQueryData(['session'], next)
+  }
+  async function endSession() {
+    setLogoutError(''); setEnding(true)
+    try { await acceptSession(await signOut()); navigate('/', { replace: true }) }
+    catch (reason) { setLogoutError(reason instanceof Error ? reason.message : t('sessionError')); setEnding(false); throw reason }
+  }
+
+  return <AuthContext.Provider value={{ user, pending: session.isPending || ending, sessionError: Boolean(session.error), endSession, logoutError,
+    openLogin: returnTo => navigate(`/connexion?next=${encodeURIComponent(returnTo ?? location.pathname + location.search)}`),
+    acceptSession, refresh }}>
+    {children}
+    {session.error && <div className="session-warning" role="alert">{t('sessionError')}
+      <button type="button" className="text-button" onClick={() => void session.refetch()}>{t('common:retry')}</button></div>}
+  </AuthContext.Provider>
+}
+
+export function AccountNavigation({ variant = 'header' }: { variant?: 'header' | 'sidebar' } = {}) {
+  const { t } = useTranslation('auth')
+  const { user, pending, endSession, logoutError } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function logout() {
+    setBusy(true); setError('')
+    try { await endSession() }
+    catch (reason) { setError(reason instanceof Error ? reason.message : t('sessionError')) }
+    finally { setBusy(false) }
+  }
+  return <nav className={`account-nav account-nav-${variant}`} aria-label={t('account')}>
+    {user ? (
+      variant === 'sidebar'
+        ? <button type="button" className="text-button logout-button" disabled={busy} onClick={() => void logout()}>{t('logout')}</button>
+        : <>
+            <Link to={dashboardPath(user)}>{t('workspace:dashboard')}</Link>
+            <Link to="/reservations">{t('bookings')}</Link>
+            <Link to="/profil">{t('profile')}</Link>
+            <button type="button" className="text-button" disabled={busy} onClick={() => void logout()}>{t('logout')}</button>
+          </>
+    ) : (
+      <>
+        <Link to="/connexion" className="text-button" aria-disabled={pending}>{t('login')}</Link>
+        <Link to="/inscription" className="text-button" aria-disabled={pending}>{t('register')}</Link>
+      </>
+    )}
+    {(error || logoutError) && <span role="alert" className="error">{error || logoutError}</span>}
+  </nav>
+}

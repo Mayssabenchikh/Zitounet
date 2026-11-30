@@ -1,0 +1,87 @@
+{
+  "skip": "Skip to content",
+  "navigation": "Main navigation",
+  "harvestNav": "The harvest",
+  "menu": "Open menu",
+  "closeMenu": "Close menu",
+  "about": "About",
+  "findMill": "Find an olive mill",
+  "howButton": "How it works",
+  "eyebrow": "The harvest, better organised",
+  "titleStart": "From the olive grove\nto the mill,\nevery minute",
+  "titleAccent": "matters.",
+  "forTunisia": "Made for Tunisia",
+  "checkedSlots": "Slots checked on request",
+  "machineAlt": "Illustration of an olive oil production line, from reception to extraction",
+  "machineCaption": "From olives to oil, a journey to organise.",
+  "harvestLine": "Local know-how. A better use of time.",
+  "explore": "Explore olive mills",
+  "pause": "Pause landscape",
+  "play": "Animate landscape",
+  "mapEyebrow": "Find your next meeting point",
+  "mapTitle": "Verified olive mills, closer to you.",
+  "mapIntro": "Explore the catalogue, locate olive mills and check a time slot that fits your harvest.",
+  "mapLoading": "Loading the map and catalogue…",
+  "catalogueNote": "Coordinates and capacity come from the catalogue. Active status does not guarantee an available slot; demo scenarios are labelled.",
+  "useLocation": "Show my location",
+  "coordinates": "Choose coordinates manually",
+  "illustrationNotice": "Fictional illustration, not a photograph of this establishment.",
+  "demoData": "Demo mode — fictional data",
+  "chooseMill": "Choose a mill from the catalogue",
+  "howEyebrow": "A simple process",
+  "howTitle": "How does it work?",
+  "howIntro": "Three steps to a better organised harvest.",
+  "steps": {
+    "find": {
+      "title": "Find an olive mill",
+      "body": "Locate nearby mills and compare the capacities in the catalogue."
+    },
+    "book": {
+      "title": "Request your time slot",
+      "body": "Check a time for your quantity and send a request for the mill to confirm."
+    },
+    "track": {
+      "title": "Track your request",
+      "body": "Find decisions, notifications and history in your account."
+    }
+  },
+  "alternativeEyebrow": "A smarter way forward",
+  "alternativeTitle": "Your olive mill is full? Let’s find an alternative nearby.",
+  "alternativeIntro": "A busy line or a breakdown should not stop your search. ZitouNet compares distance, opening times and capacity to suggest another option.",
+  "alternativeCta": "Explore alternatives",
+  "alternativeNote": "The search starts after a check finds no available line. A proposal does not reserve a slot.",
+  "flowLabel": "The recommendation journey — illustration",
+  "flow": {
+    "unavailable": {
+      "title": "An unavailable time slot",
+      "body": "The schedule or an incident prevents the request."
+    },
+    "search": {
+      "title": "A search nearby",
+      "body": "A radius and maximum delay chosen by you."
+    },
+    "compatible": {
+      "title": "Another compatible line",
+      "body": "Quantity, capacity and opening hours are considered."
+    },
+    "slot": {
+      "title": "A proposal to check",
+      "body": "Your choice is checked again before the request is recorded."
+    }
+  },
+  "heritageEyebrow": "Mediterranean roots, a forward-looking spirit",
+  "heritageTitle": "Times change. Know-how endures.",
+  "heritageIntro": "From olive groves to mills, every harvest is a story of skilled hands, patience and people.",
+  "heritageBody": "ZitouNet brings farmers and olive mills closer to organise this essential step, with clear information and shared tracking.",
+  "heritageStamp": "The spirit of Tunisian olive groves",
+  "landscapeAlt": "Illustration of a Mediterranean olive grove",
+  "processLink": "Discover the olive’s journey",
+  "conveyorAlt": "Illustration of olives on a reception line",
+  "oilAlt": "Illustration of olive oil during extraction",
+  "processImageNote": "Illustrative images of the production process.",
+  "closingTitle": "Your next harvest deserves a little more peace of mind.",
+  "closingBody": "The right place, a checked slot and your request close at hand.",
+  "footerLine": "The harvest moves forward, together. A platform designed for Tunisian olive mills.",
+  "footerNav": "Footer links",
+  "documentTitle": "ZitouNet — From the olive grove to the mill"
+}

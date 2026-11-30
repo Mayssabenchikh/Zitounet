@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Inscription" %} — ZitouNet{% endblock %}
+
+{% block content %}
+<section class="section narrow">
+  <h1>{% trans "Inscription" %}</h1>
+  <p class="lede">{% trans "Créez un compte agriculteur ou propriétaire. L'activation se fait par email." %}</p>
+  <form method="post" class="form-stack" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <label class="field">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {{ field.errors }}
+      </label>
+    {% endfor %}
+    <button type="submit" class="btn">{% trans "Créer mon compte" %}</button>
+  </form>
+  <p class="meta">
+    {% trans "Déjà inscrit ?" %}
+    <a href="{% url 'login' %}">{% trans "Se connecter" %}</a>
+  </p>
+</section>
+{% endblock %}

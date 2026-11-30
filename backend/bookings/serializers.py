@@ -1,0 +1,111 @@
+from decimal import Decimal
+
+from rest_framework import serializers
+
+from core.serializers import InputSerializer, StrictInputMixin
+from mills.serializers import AvailabilityRequestSerializer, AwareDateTimeField, StrictIntegerField, FiniteFloatField
+from .models import HistoriqueReservation, NotificationReservation, OperationTrituration, Reservation
+from .presentation import available_actions
+from .statistics import periode_par_defaut
+from django.utils.translation import gettext as _
+from datetime import timedelta
+
+
+class BookingSerializer(serializers.ModelSerializer):
+    actions_autorisees = serializers.SerializerMethodField()
+
+    def get_actions_autorisees(self, booking):
+        request = self.context.get("request")
+        return available_actions(booking, request.user if request else None)
+
+    huilerie_id = serializers.IntegerField(source="ligne.huilerie_id", read_only=True)
+    huilerie_nom = serializers.CharField(source="ligne.huilerie.nom", read_only=True)
+    ligne_nom = serializers.CharField(source="ligne.nom", read_only=True)
+    statut_libelle = serializers.CharField(source="get_statut_display", read_only=True)
+
+    class Meta:
+        model = Reservation
+        fields = ["id", "agriculteur_id", "huilerie_id", "huilerie_nom", "ligne_id", "ligne_nom",
+                  "quantite_estimee_kg", "debut_prevu", "fin_prevue", "statut", "statut_libelle",
+                  "expire_le", "motif_decision", "created_at", "updated_at", "actions_autorisees", "estimation_duree"]
+        read_only_fields = fields
+
+
+class BookingCreateSerializer(StrictInputMixin, AvailabilityRequestSerializer):
+    ligne_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
+
+
+class BookingFilterSerializer(InputSerializer):
+    page = StrictIntegerField(min_value=1, required=False)
+    statut = serializers.ChoiceField(choices=Reservation.Statut.choices, required=False)
+    huilerie_id = StrictIntegerField(min_value=1, max_value=9223372036854775807, required=False)
+    debut_apres = AwareDateTimeField(required=False)
+    debut_avant = AwareDateTimeField(required=False)
+    fin_apres = AwareDateTimeField(required=False)
+
+
+class BookingReasonSerializer(InputSerializer):
+    motif = serializers.CharField(max_length=2000)
+
+
+class CancelSerializer(InputSerializer):
+    motif = serializers.CharField(max_length=2000, allow_blank=True, default="")
+
+
+class RescheduleSerializer(InputSerializer):
+    debut_prevu = AwareDateTimeField()
+    ligne_id = StrictIntegerField(min_value=1, max_value=9223372036854775807, required=False)
+    motif = serializers.CharField(max_length=2000, allow_blank=True, default="")
+
+
+class FinishSerializer(InputSerializer):
+    quantite_reelle_kg = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+    observation = serializers.CharField(max_length=5000, allow_blank=True, default="")
+
+
+class HistorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HistoriqueReservation
+        fields = ["id", "reservation_id", "auteur_id", "ancien_statut", "nouveau_statut",
+                  "ancien_debut_prevu", "ancien_fin_prevue", "nouveau_debut_prevu", "nouveau_fin_prevue",
+                  "ancienne_ligne_id", "nouvelle_ligne_id", "motif", "created_at"]
+        read_only_fields = fields
+
+
+class OperationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OperationTrituration
+        fields = ["id", "reservation_id", "agent_id", "quantite_reelle_kg", "debut_reel", "fin_reelle", "observation",
+                  "origine_donnees", "qualifie_le", "qualifie_par_id"]
+        read_only_fields = fields
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    message = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = NotificationReservation
+        fields = ["id", "reservation_id", "indisponibilite_id", "code", "message", "motif", "created_at", "lu_le", "proposition"]
+        read_only_fields = fields
+
+
+class IndicatorFilterSerializer(InputSerializer):
+    debut = AwareDateTimeField(required=False)
+    fin = AwareDateTimeField(required=False)
+    huilerie_id = StrictIntegerField(min_value=1, max_value=9223372036854775807, required=False)
+    inclure_fictives = serializers.BooleanField(default=False)
+
+    def validate(self, data):
+        if ("debut" in data) != ("fin" in data):
+            raise serializers.ValidationError(_("Le début et la fin de période doivent être fournis ensemble."), code="incomplete_period")
+        if "debut" not in data:
+            data["debut"], data["fin"] = periode_par_defaut()
+        if not timedelta(0) < data["fin"] - data["debut"] <= timedelta(days=366):
+            raise serializers.ValidationError(_("La période doit être positive et ne pas dépasser 366 jours."), code="invalid_period")
+        return data
+
+
+class AlternativeSerializer(InputSerializer):
+    debut_prevu = AwareDateTimeField()
+    rayon_km = FiniteFloatField(default=50, min_value=.01, max_value=500)
+    attente_max_minutes = StrictIntegerField(default=180, min_value=0, max_value=10080)

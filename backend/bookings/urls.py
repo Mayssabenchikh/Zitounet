@@ -1,0 +1,21 @@
+from django.urls import path
+
+from .api import (
+    BookingActionView, BookingDetailView, BookingListView, HistoryView, NotificationListView,
+    NotificationReadView, OperationDetailView, OperationListView, StatisticsView, IndicatorsView, AlternativeView,
+)
+
+urlpatterns = [
+    path("reservations/", BookingListView.as_view()),
+    path("reservations/<int:pk>/", BookingDetailView.as_view()),
+    path("reservations/<int:pk>/historique/", HistoryView.as_view()),
+    path("reservations/<int:pk>/alternatives/", AlternativeView.as_view()),
+    *[path(f"reservations/<int:pk>/{action}/", BookingActionView.as_view(), {"action": action})
+      for action in ["confirmer", "refuser", "annuler", "a-replanifier", "replanifier", "demarrer", "terminer"]],
+    path("operations/", OperationListView.as_view()),
+    path("operations/<int:pk>/", OperationDetailView.as_view()),
+    path("notifications/", NotificationListView.as_view()),
+    path("notifications/<int:pk>/lire/", NotificationReadView.as_view()),
+    path("statistiques/", StatisticsView.as_view()),
+    path("indicateurs/", IndicatorsView.as_view()),
+]

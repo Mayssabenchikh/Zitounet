@@ -1,0 +1,87 @@
+{
+  "skip": "Aller au contenu",
+  "navigation": "Navigation principale",
+  "harvestNav": "La récolte",
+  "menu": "Ouvrir le menu",
+  "closeMenu": "Fermer le menu",
+  "about": "À propos",
+  "findMill": "Trouver une huilerie",
+  "howButton": "Comment ça marche",
+  "eyebrow": "La récolte, mieux organisée",
+  "titleStart": "De l'olivier\nà l'huilerie,\nchaque minute",
+  "titleAccent": "compte.",
+  "forTunisia": "Pensé pour la Tunisie",
+  "checkedSlots": "Créneaux vérifiés à la demande",
+  "machineAlt": "Illustration d’une ligne de production d’huile d’olive, de la réception à l’extraction",
+  "machineCaption": "De l’olive à l’huile, un parcours à organiser.",
+  "harvestLine": "Le savoir-faire d’ici. Le temps de demain.",
+  "explore": "Explorer les huileries",
+  "pause": "Pause du paysage",
+  "play": "Animer le paysage",
+  "mapEyebrow": "Trouvez votre prochain point de rencontre",
+  "mapTitle": "Des huileries vérifiées, près de vous.",
+  "mapIntro": "Explorez le catalogue, situez les huileries et vérifiez un créneau adapté à votre récolte.",
+  "mapLoading": "Chargement de la carte et du catalogue…",
+  "catalogueNote": "Coordonnées et capacités du catalogue. Le statut actif ne garantit pas un créneau disponible ; les scénarios de démonstration sont identifiés.",
+  "useLocation": "Voir ma position",
+  "coordinates": "Choisir les coordonnées manuellement",
+  "illustrationNotice": "Visuel fictif d’illustration, pas une photo de cet établissement.",
+  "demoData": "Mode démonstration — données fictives",
+  "chooseMill": "Choisir une huilerie du catalogue",
+  "howEyebrow": "Un processus simple",
+  "howTitle": "Comment ça marche ?",
+  "howIntro": "Trois étapes pour une récolte mieux organisée.",
+  "steps": {
+    "find": {
+      "title": "Trouvez une huilerie",
+      "body": "Repérez les huileries autour de vous et comparez les capacités du catalogue."
+    },
+    "book": {
+      "title": "Réservez votre créneau",
+      "body": "Vérifiez un horaire pour votre quantité et envoyez une demande à confirmer par l’huilerie."
+    },
+    "track": {
+      "title": "Suivez votre demande",
+      "body": "Retrouvez les décisions, les notifications et l’historique dans votre espace."
+    }
+  },
+  "alternativeEyebrow": "L’intelligence du bon itinéraire",
+  "alternativeTitle": "Votre huilerie est complète ? Trouvons une alternative proche.",
+  "alternativeIntro": "Une ligne occupée ou une panne ne doit pas arrêter votre recherche. ZitouNet compare proximité, horaires et capacité pour proposer une autre possibilité.",
+  "alternativeCta": "Explorer les alternatives",
+  "alternativeNote": "La recherche se lance après une vérification sans ligne disponible. Une proposition ne réserve pas le créneau.",
+  "flowLabel": "Le parcours de recommandation — illustration",
+  "flow": {
+    "unavailable": {
+      "title": "Un créneau indisponible",
+      "body": "Le planning ou une indisponibilité empêche la demande."
+    },
+    "search": {
+      "title": "Une recherche à proximité",
+      "body": "Un rayon et un décalage choisis par vous."
+    },
+    "compatible": {
+      "title": "Une autre ligne compatible",
+      "body": "Quantité, capacité et horaires sont pris en compte."
+    },
+    "slot": {
+      "title": "Une proposition à vérifier",
+      "body": "Votre choix est revérifié avant l’enregistrement de la demande."
+    }
+  },
+  "heritageEyebrow": "Racines méditerranéennes, regard vers demain",
+  "heritageTitle": "Le temps change. Le savoir-faire reste.",
+  "heritageIntro": "Des oliveraies aux huileries, chaque récolte est une histoire de gestes, de patience et de rencontres.",
+  "heritageBody": "ZitouNet rapproche agriculteurs et huileries pour mieux organiser cette étape essentielle, avec des informations lisibles et un suivi partagé.",
+  "heritageStamp": "L’esprit des oliveraies tunisiennes",
+  "landscapeAlt": "Illustration d’une oliveraie méditerranéenne",
+  "processLink": "Découvrir le parcours de l’olive",
+  "conveyorAlt": "Illustration d’olives sur une ligne de réception",
+  "oilAlt": "Illustration d’huile d’olive à l’extraction",
+  "processImageNote": "Visuels illustratifs du parcours de fabrication.",
+  "closingTitle": "Votre prochaine récolte mérite un peu plus de sérénité.",
+  "closingBody": "Le bon lieu, un créneau vérifié et votre demande à portée de main.",
+  "footerLine": "La récolte avance, ensemble. Une plateforme pensée pour les huileries tunisiennes.",
+  "footerNav": "Liens de pied de page",
+  "documentTitle": "ZitouNet — De l’olivier à l’huilerie"
+}
