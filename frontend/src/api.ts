@@ -14,6 +14,17 @@ export class ApiError extends Error {
   constructor(message: string, status: number) { super(message); this.status = status }
 }
 
+async function readJson(response: Response) {
+  // Les mocks de tests n’exposent parfois que json() ; le navigateur a text().
+  if (typeof response.text !== 'function') return response.json()
+  const text = await response.text()
+  if (!text) return {}
+  try { return JSON.parse(text) as unknown }
+  catch {
+    throw new ApiError(i18n.t('networkError'), response.status || 502)
+  }
+}
+
 export async function request<T>(url: string, body?: unknown, signal?: AbortSignal,
   method?: string, csrfToken?: string): Promise<T> {
   let response: Response
@@ -27,9 +38,10 @@ export async function request<T>(url: string, body?: unknown, signal?: AbortSign
       credentials: 'same-origin',
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     })
-    data = await response.json()
+    data = await readJson(response)
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
+    if (error instanceof ApiError) throw error
     throw new Error(i18n.t('networkError'))
   }
   if (!response.ok) {
@@ -44,6 +56,30 @@ export async function write<T>(url: string, body: unknown, method = 'POST') {
   // Jeton actuel : Django le renouvelle lors de la connexion. Aucun secret n'est persisté en JS.
   const session = await getSession()
   return request<T>(url, body, undefined, method, session.csrfToken)
+}
+
+export async function upload<T>(url: string, form: FormData, method = 'POST') {
+  const session = await getSession()
+  let response: Response
+  let data: unknown
+  try {
+    response = await fetch(url, {
+      method, credentials: 'same-origin', body: form,
+      headers: {
+        'Accept-Language': i18n.resolvedLanguage ?? 'fr',
+        ...(session.csrfToken ? { 'X-CSRFToken': session.csrfToken } : {}),
+      },
+    })
+    data = await readJson(response)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    if (error instanceof ApiError) throw error
+    throw new Error(i18n.t('networkError'))
+  }
+  if (!response.ok) {
+    throw new ApiError(errorMessages(data).join(' ') || i18n.t('networkError'), response.status)
+  }
+  return data as T
 }
 
 export function signIn(username: string, password: string) {

@@ -1,10 +1,28 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { signIn, signUp } from '../../api'
 import { useAuth } from '../../Auth'
 import AuthLayout from '../../layouts/AuthLayout'
 import { safeReturn } from '../../features/auth/access'
+import { Icon, type IconName } from '../../Visuals'
+
+function AuthField({
+  id, label, icon, children, hint,
+}: {
+  id: string; label: string; icon: IconName; children: ReactNode; hint?: string
+}) {
+  return (
+    <div className="auth-field">
+      <label className="auth-field-label" htmlFor={id}>{label}</label>
+      <div className="auth-field-control">
+        <Icon name={icon} />
+        {children}
+      </div>
+      {hint ? <p className="auth-field-hint" id={`${id}-hint`}>{hint}</p> : null}
+    </div>
+  )
+}
 
 export default function AuthPage({ register = false }: { register?: boolean }) {
   const { t } = useTranslation(['auth', 'portal', 'common'])
@@ -15,11 +33,14 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   const [error, setError] = useState('')
   const [registrationSent, setRegistrationSent] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [values, setValues] = useState({ username: '', email: '', first_name: '', last_name: '', phone_number: '',
-    password: '', confirmation: '', role: 'agriculteur' })
+  const [values, setValues] = useState({
+    username: '', email: '', first_name: '', last_name: '', phone_number: '',
+    password: '', confirmation: '', role: 'agriculteur',
+  })
   const update = (name: keyof typeof values, value: string) => setValues(previous => ({ ...previous, [name]: value }))
   if (pending) return <main className="auth-loading"><p role="status">{t('common:loading')}</p></main>
   if (user) return <Navigate to={safeReturn(params.get('next'), user)} replace />
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError('')
     if (register && values.password !== values.confirmation) { setError(t('portal:passwordMismatch')); return }
@@ -41,31 +62,135 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
       setValues(previous => ({ ...previous, password: '', confirmation: '' }))
     } finally { setBusy(false) }
   }
+
   const alternate = `${register ? '/connexion' : '/inscription'}${params.get('next') ? `?${new URLSearchParams({ next: params.get('next')! })}` : ''}`
-  if (registrationSent) return <AuthLayout register title={t('activationTitle')} intro={t('activationSent')}>
-    <p role="status">{t('activationSentHelp')}</p>
-    <p><Link to="/activation-compte">{t('activationResendLink')}</Link></p>
-    <p className="auth-alternate"><Link to="/connexion">{t('login')}</Link></p>
-  </AuthLayout>
-  return <AuthLayout register={register} title={t(register ? 'register' : 'login')} intro={t(register ? 'portal:registerIntro' : 'portal:loginIntro')}>
-        <form onSubmit={submit} aria-label={t(register ? 'register' : 'login')}>
-          <fieldset disabled={busy}>
-            {register && <div className="auth-field-grid">{(['first_name', 'last_name'] as const).map(name => <div key={name}>
-              <label htmlFor={`auth-${name}`}>{t(name === 'first_name' ? 'firstName' : 'lastName')}</label>
-              <input id={`auth-${name}`} maxLength={150} autoComplete={name === 'first_name' ? 'given-name' : 'family-name'} value={values[name]} onChange={event => update(name, event.target.value)} /></div>)}</div>}
-            <label htmlFor="auth-username">{t('username')}</label><input id="auth-username" required maxLength={150} autoComplete="username" dir="ltr" value={values.username} onChange={event => update('username', event.target.value)} />
-            {register && <><label htmlFor="auth-email">{t('email')}</label><input id="auth-email" type="email" required maxLength={254} autoComplete="email" dir="ltr" value={values.email} onChange={event => update('email', event.target.value)} />
-              <label htmlFor="auth-phone">{t('phone')}</label><input id="auth-phone" type="tel" maxLength={20} autoComplete="tel" dir="ltr" value={values.phone_number} onChange={event => update('phone_number', event.target.value)} />
-              <label htmlFor="auth-role">{t('role')}</label><select id="auth-role" value={values.role} onChange={event => update('role', event.target.value)}><option value="agriculteur">{t('farmer')}</option><option value="proprietaire">{t('owner')}</option></select></>}
-            <label htmlFor="auth-password">{t('password')}</label><div className="password-control"><input id="auth-password" required type={showPassword ? 'text' : 'password'} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} dir="ltr" value={values.password} onChange={event => update('password', event.target.value)} />
-              <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{t(showPassword ? 'portal:hidePassword' : 'portal:showPassword')}</button></div>
-            {!register && <Link className="forgot-password-link" to="/mot-de-passe-oublie">{t('portal:forgotPassword')}</Link>}
-            {register && <><p className="field-hint">{t('passwordHelp')}</p><label htmlFor="auth-confirmation">{t('portal:confirmPassword')}</label>
-              <input id="auth-confirmation" required type={showPassword ? 'text' : 'password'} maxLength={128} autoComplete="new-password" dir="ltr" value={values.confirmation} onChange={event => update('confirmation', event.target.value)} /></>}
-            <p role="alert" className={error ? 'error' : undefined}>{error}</p>
-            <button className="primary-button">{t(busy ? 'common:loading' : register ? 'register' : 'login')}</button>
-          </fieldset>
-        </form><p className="auth-alternate">{t(register ? 'portal:haveAccount' : 'portal:newAccount')} <Link to={alternate}>{t(register ? 'login' : 'register')}</Link></p>
-        <p className="field-hint">{t('portal:sessionNote')}</p>
-  </AuthLayout>
+  const toggleLabel = t(showPassword ? 'portal:hidePassword' : 'portal:showPassword')
+
+  if (registrationSent) return (
+    <AuthLayout register title={t('activationTitle')} intro={t('activationSent')}>
+      <p role="status">{t('activationSentHelp')}</p>
+      <p><Link to="/activation-compte">{t('activationResendLink')}</Link></p>
+      <p className="auth-alternate">
+        <Link to="/connexion" className="auth-alternate-link">
+          <Icon name="lock" /><span>{t('login')}</span>
+        </Link>
+      </p>
+    </AuthLayout>
+  )
+
+  return (
+    <AuthLayout register={register} title={t(register ? 'register' : 'login')} intro={t(register ? 'portal:registerIntro' : 'portal:loginIntro')}>
+      <form className={register ? 'auth-form auth-form-register' : 'auth-form'} onSubmit={submit} aria-label={t(register ? 'register' : 'login')}>
+        <fieldset disabled={busy}>
+          {register ? (
+            <>
+              <div className="auth-field-grid">
+                <AuthField id="auth-first_name" label={t('firstName')} icon="user">
+                  <input id="auth-first_name" maxLength={150} autoComplete="given-name" value={values.first_name}
+                    onChange={event => update('first_name', event.target.value)} />
+                </AuthField>
+                <AuthField id="auth-last_name" label={t('lastName')} icon="user">
+                  <input id="auth-last_name" maxLength={150} autoComplete="family-name" value={values.last_name}
+                    onChange={event => update('last_name', event.target.value)} />
+                </AuthField>
+              </div>
+
+              <div className="auth-field-grid">
+                <AuthField id="auth-username" label={t('username')} icon="user">
+                  <input id="auth-username" required maxLength={150} autoComplete="username" dir="ltr"
+                    value={values.username} onChange={event => update('username', event.target.value)} />
+                </AuthField>
+                <AuthField id="auth-phone" label={t('phone')} icon="phone">
+                  <input id="auth-phone" type="tel" maxLength={20} autoComplete="tel" dir="ltr"
+                    value={values.phone_number} onChange={event => update('phone_number', event.target.value)} />
+                </AuthField>
+              </div>
+
+              <AuthField id="auth-email" label={t('email')} icon="mail">
+                <input id="auth-email" type="email" required maxLength={254} autoComplete="email" dir="ltr"
+                  value={values.email} onChange={event => update('email', event.target.value)} />
+              </AuthField>
+
+              <div className="auth-role-block">
+                <span className="auth-field-label" id="auth-role-label">{t('role')}</span>
+                <div className="auth-role-options" role="radiogroup" aria-labelledby="auth-role-label">
+                  <button type="button" className={`auth-role-card${values.role === 'agriculteur' ? ' is-active' : ''}`}
+                    aria-pressed={values.role === 'agriculteur'} onClick={() => update('role', 'agriculteur')}>
+                    <Icon name="leaf" />
+                    <span>
+                      <strong>{t('farmer')}</strong>
+                      <small>{t('portal:farmerRoleHelp')}</small>
+                    </span>
+                  </button>
+                  <button type="button" className={`auth-role-card${values.role === 'proprietaire' ? ' is-active' : ''}`}
+                    aria-pressed={values.role === 'proprietaire'} onClick={() => update('role', 'proprietaire')}>
+                    <Icon name="mill" />
+                    <span>
+                      <strong>{t('owner')}</strong>
+                      <small>{t('portal:ownerRoleHelp')}</small>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="auth-field-grid auth-password-row">
+                <AuthField id="auth-password" label={t('password')} icon="lock">
+                  <input id="auth-password" required type={showPassword ? 'text' : 'password'} maxLength={128}
+                    autoComplete="new-password" dir="ltr" aria-describedby="auth-password-hint"
+                    value={values.password} onChange={event => update('password', event.target.value)} />
+                  <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={toggleLabel}
+                    onClick={() => setShowPassword(value => !value)}>
+                    <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+                  </button>
+                </AuthField>
+                <AuthField id="auth-confirmation" label={t('portal:confirmPassword')} icon="lock">
+                  <input id="auth-confirmation" required type={showPassword ? 'text' : 'password'} maxLength={128}
+                    autoComplete="new-password" dir="ltr" value={values.confirmation}
+                    onChange={event => update('confirmation', event.target.value)} />
+                  <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={toggleLabel}
+                    onClick={() => setShowPassword(value => !value)}>
+                    <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+                  </button>
+                </AuthField>
+              </div>
+              <p className="auth-field-hint" id="auth-password-hint">{t('passwordHelp')}</p>
+            </>
+          ) : (
+            <>
+              <AuthField id="auth-username" label={t('username')} icon="user">
+                <input id="auth-username" required maxLength={150} autoComplete="username" dir="ltr"
+                  value={values.username} onChange={event => update('username', event.target.value)} />
+              </AuthField>
+              <AuthField id="auth-password" label={t('password')} icon="lock">
+                <input id="auth-password" required type={showPassword ? 'text' : 'password'} maxLength={128}
+                  autoComplete="current-password" dir="ltr"
+                  value={values.password} onChange={event => update('password', event.target.value)} />
+                <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={toggleLabel}
+                  onClick={() => setShowPassword(value => !value)}>
+                  <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+                </button>
+              </AuthField>
+              <Link className="forgot-password-link" to="/mot-de-passe-oublie">{t('portal:forgotPassword')}</Link>
+            </>
+          )}
+
+          <p role="alert" className={error ? 'error' : undefined}>{error}</p>
+
+          <button className="primary-button auth-submit-button" type="submit">
+            {!busy && <Icon name={register ? 'userPlus' : 'lock'} />}
+            <span>{t(busy ? 'common:loading' : register ? 'register' : 'login')}</span>
+          </button>
+        </fieldset>
+      </form>
+
+      <p className="auth-alternate">
+        {t(register ? 'portal:haveAccount' : 'portal:newAccount')}{' '}
+        <Link to={alternate} className="auth-alternate-link">
+          <Icon name={register ? 'lock' : 'userPlus'} />
+          <span>{t(register ? 'login' : 'register')}</span>
+        </Link>
+      </p>
+      <p className="field-hint">{t('portal:sessionNote')}</p>
+    </AuthLayout>
+  )
 }

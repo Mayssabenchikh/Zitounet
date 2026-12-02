@@ -21,6 +21,10 @@ EMAIL_SUBJECTS = {
     "panne": _("Panne affectant la réservation"),
     "incident_en_cours": _("Incident pendant la trituration"),
     "alternative": _("Autre huilerie proposée"),
+    "proposition_replanification": _("Proposition de replanification à valider"),
+    "liste_attente": _("Créneau proposé depuis la liste d'attente"),
+    "en_retard": _("Agriculteur en retard"),
+    "absent": _("Agriculteur absent"),
     "demarrage": _("La trituration a commencé"),
     "fin": _("La trituration est terminée"),
 }
@@ -90,7 +94,10 @@ def notifier_incident_en_cours(reservation, huilerie, motif, indisponibilite=Non
 
 
 def notifier_transition(reservation, ancien_statut, history):
-    code = {"confirmee": "confirmation", "refusee": "refus", "annulee": "annulation"}.get(reservation.statut)
+    code = {
+        "confirmee": "confirmation", "refusee": "refus", "annulee": "annulation",
+        "en_retard": "en_retard", "absent": "absent",
+    }.get(reservation.statut)
     if reservation.statut == "en_attente" and ancien_statut:
         code = "replanifiee"
     if reservation.statut == "en_cours":
@@ -105,7 +112,7 @@ def notifier_transition(reservation, ancien_statut, history):
             _email_notification(reservation, recipient, code, motif=history.motif)
         return
     recipients = [reservation.agriculteur_id]
-    if code in {"annulation", "replanifiee"}:
+    if code in {"annulation", "replanifiee", "en_retard", "absent"}:
         recipients.append(reservation.ligne.huilerie.proprietaire_id)
     notifier(reservation, recipients, code, motif=reservation.motif_decision,
              cle_evenement=f"historique:{history.pk}")

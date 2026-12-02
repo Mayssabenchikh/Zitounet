@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     // Host et Origin restent cohérents pour la validation CSRF Django.
     // Délimiter les segments : /admin ne doit pas capturer la route React /administration.
-    proxy: Object.fromEntries(['/api', '/admin', '/static'].map(path => [`^${path}(?:/|$)`, {
+    proxy: Object.fromEntries(['/api', '/admin', '/static', '/media'].map(path => [`^${path}(?:/|$)`, {
       target: loadEnv(mode, '.', 'ZITOUNET_').ZITOUNET_API_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false,
     }])),
   },

@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from core.serializers import InputSerializer, StrictInputMixin
 from mills.serializers import AvailabilityRequestSerializer, AwareDateTimeField, StrictIntegerField, FiniteFloatField
-from .models import HistoriqueReservation, NotificationReservation, OperationTrituration, Reservation
+from .models import HistoriqueReservation, ListeAttente, NotificationReservation, OperationTrituration, Reservation
 from .presentation import available_actions
 from .statistics import periode_par_defaut
 from django.utils.translation import gettext as _
@@ -13,10 +13,20 @@ from datetime import timedelta
 
 class BookingSerializer(serializers.ModelSerializer):
     actions_autorisees = serializers.SerializerMethodField()
+    proposition_replanification = serializers.SerializerMethodField()
 
     def get_actions_autorisees(self, booking):
         request = self.context.get("request")
         return available_actions(booking, request.user if request else None)
+
+    def get_proposition_replanification(self, booking):
+        if booking.statut != Reservation.Statut.A_REPLANIFIER:
+            return None
+        from .replan_proposals import proposition_en_attente
+        notice = proposition_en_attente(booking)
+        if notice is None:
+            return None
+        return {"notification_id": notice.pk, **(notice.proposition or {})}
 
     huilerie_id = serializers.IntegerField(source="ligne.huilerie_id", read_only=True)
     huilerie_nom = serializers.CharField(source="ligne.huilerie.nom", read_only=True)
@@ -27,7 +37,8 @@ class BookingSerializer(serializers.ModelSerializer):
         model = Reservation
         fields = ["id", "agriculteur_id", "huilerie_id", "huilerie_nom", "ligne_id", "ligne_nom",
                   "quantite_estimee_kg", "debut_prevu", "fin_prevue", "statut", "statut_libelle",
-                  "expire_le", "motif_decision", "created_at", "updated_at", "actions_autorisees", "estimation_duree"]
+                  "expire_le", "motif_decision", "created_at", "updated_at", "actions_autorisees",
+                  "estimation_duree", "proposition_replanification"]
         read_only_fields = fields
 
 
@@ -37,6 +48,7 @@ class BookingCreateSerializer(StrictInputMixin, AvailabilityRequestSerializer):
 
 class BookingFilterSerializer(InputSerializer):
     page = StrictIntegerField(min_value=1, required=False)
+    page_size = StrictIntegerField(min_value=1, max_value=100, required=False)
     statut = serializers.ChoiceField(choices=Reservation.Statut.choices, required=False)
     huilerie_id = StrictIntegerField(min_value=1, max_value=9223372036854775807, required=False)
     debut_apres = AwareDateTimeField(required=False)
@@ -109,3 +121,28 @@ class AlternativeSerializer(InputSerializer):
     debut_prevu = AwareDateTimeField()
     rayon_km = FiniteFloatField(default=50, min_value=.01, max_value=500)
     attente_max_minutes = StrictIntegerField(default=180, min_value=0, max_value=10080)
+
+
+class WaitlistCreateSerializer(InputSerializer):
+    ligne_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
+    quantite_kg = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+    debut_souhaite = AwareDateTimeField()
+    motif = serializers.CharField(max_length=2000, allow_blank=True, default="")
+
+
+class WaitlistSerializer(serializers.ModelSerializer):
+    huilerie_id = serializers.IntegerField(source="ligne.huilerie_id", read_only=True)
+    huilerie_nom = serializers.CharField(source="ligne.huilerie.nom", read_only=True)
+    ligne_nom = serializers.CharField(source="ligne.nom", read_only=True)
+    statut_libelle = serializers.CharField(source="get_statut_display", read_only=True)
+
+    class Meta:
+        model = ListeAttente
+        fields = ["id", "agriculteur_id", "huilerie_id", "huilerie_nom", "ligne_id", "ligne_nom",
+                  "quantite_estimee_kg", "jour", "debut_souhaite", "statut", "statut_libelle",
+                  "reservation_id", "motif", "created_at", "updated_at"]
+        read_only_fields = fields
+
+
+class ValidateProposalSerializer(InputSerializer):
+    notification_id = StrictIntegerField(min_value=1, max_value=9223372036854775807, required=False)

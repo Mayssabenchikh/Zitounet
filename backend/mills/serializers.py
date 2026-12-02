@@ -94,13 +94,14 @@ class HuilerieCarteSerializer(serializers.ModelSerializer):
     longitude = serializers.SerializerMethodField()
     latitude = serializers.SerializerMethodField()
     distance_km = serializers.SerializerMethodField()
+    photo_url = serializers.SerializerMethodField()
     capacite_totale_kg_h = serializers.IntegerField(read_only=True)
     nombre_lignes_actives = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Huilerie
         fields = ["id", "nom", "adresse", "gouvernorat", "telephone", "statut", "longitude",
-                  "latitude", "distance_km", "capacite_totale_kg_h", "nombre_lignes_actives"]
+                  "latitude", "distance_km", "capacite_totale_kg_h", "nombre_lignes_actives", "photo_url"]
         read_only_fields = fields
 
     def get_longitude(self, instance):
@@ -112,3 +113,8 @@ class HuilerieCarteSerializer(serializers.ModelSerializer):
     def get_distance_km(self, instance):
         distance = getattr(instance, "distance", None)
         return round(distance.km, 3) if distance is not None else None
+
+    def get_photo_url(self, instance):
+        if not instance.photo:
+            return None
+        return instance.photo.url

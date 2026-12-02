@@ -11,14 +11,20 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from core.serializers import InputSerializer
 from core.validation import error
-from core.views import PrivateAPIView, paginated
+from core.views import PrivateAPIView, paginated, validated
 from .permissions import is_admin
-from .serializers import LoginSerializer, PasswordSerializer, ProfileInputSerializer, ProfileSerializer, RegistrationSerializer
-from .services import register_account, update_profile
-from .serializers import PasswordResetConfirmSerializer, PasswordResetRequestSerializer
+from .serializers import (
+    ActivationConfirmSerializer, ActivationRequestSerializer, AdminCreateUserSerializer,
+    AdminUpdateUserSerializer, LoginSerializer, PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer, PasswordSerializer, ProfileInputSerializer,
+    ProfileSerializer, RegistrationSerializer,
+)
+from .services import (
+    create_user_as_admin, deactivate_user_as_admin, delete_user_as_admin, get_user_as_admin,
+    reactivate_user_as_admin, register_account, update_profile, update_user_as_admin,
+)
 from .password_reset import confirm_password_reset, request_password_reset
 from .activation import activate_account, plan_activation_email, request_activation
-from .serializers import ActivationConfirmSerializer, ActivationRequestSerializer
 
 
 def session_data(request):
@@ -129,7 +135,68 @@ class AdminUserListView(PrivateAPIView):
     def get(self, request):
         if not is_admin(request.user):
             error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
-        return paginated(request, get_user_model().objects.order_by("pk"), ProfileSerializer)
+        archives = str(request.query_params.get("archives", "")).lower() in {"1", "true", "yes"}
+        users = (
+            get_user_model().objects
+            .filter(is_active=not archives)
+            .exclude(pk=request.user.pk)
+            .order_by("username", "pk")
+        )
+        return paginated(request, users, ProfileSerializer)
+
+    def post(self, request):
+        if not is_admin(request.user):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        user = create_user_as_admin(auteur=request.user, **validated(AdminCreateUserSerializer, request))
+        return Response(ProfileSerializer(user).data, status=201)
+
+
+class AdminUserDetailView(PrivateAPIView):
+    def get(self, request, pk):
+        if not is_admin(request.user):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        return Response(ProfileSerializer(get_user_as_admin(auteur=request.user, user_id=pk)).data)
+
+    def patch(self, request, pk):
+        if not is_admin(request.user):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        user = update_user_as_admin(
+            auteur=request.user, user_id=pk, **validated(AdminUpdateUserSerializer, request, partial=True),
+        )
+        return Response(ProfileSerializer(user).data)
+
+
+class AdminUserDeactivateView(PrivateAPIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, pk):
+        if not is_admin(request.user):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        validated(InputSerializer, request)
+        user = deactivate_user_as_admin(auteur=request.user, user_id=pk)
+        return Response(ProfileSerializer(user).data)
+
+
+class AdminUserReactivateView(PrivateAPIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, pk):
+        if not is_admin(request.user):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        validated(InputSerializer, request)
+        user = reactivate_user_as_admin(auteur=request.user, user_id=pk)
+        return Response(ProfileSerializer(user).data)
+
+
+class AdminUserDeleteView(PrivateAPIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, pk):
+        if not is_admin(request.user):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        validated(InputSerializer, request)
+        delete_user_as_admin(auteur=request.user, user_id=pk)
+        return Response(status=204)
 
 
 @method_decorator(csrf_protect, name="dispatch")

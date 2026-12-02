@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import i18n from './i18n'
-import { safeReturn } from './features/auth/access'
+import { roleAllowsPath, safeReturn } from './features/auth/access'
 import type { UserProfile } from './types'
 
 const farmer: UserProfile = { id: 20, username: 'test-farmer', email: 'farmer@example.test', first_name: '', last_name: '',
@@ -14,8 +14,9 @@ const empty = { count: 0, next: null, previous: null, results: [] }
 const stats = { reservations: 0, par_statut: {}, operations_terminees: 0, quantite_traitee_kg: '0', huileries_actives_accessibles: 0 }
 const indicators = { ...stats, periode: { debut: '2027-01-01T00:00:00+01:00', fin: '2027-02-01T00:00:00+01:00', fuseau: 'Africa/Tunis' },
   inclure_fictives: false, provenance: { reservations_non_verifiees: 0, operations_non_verifiees: 0, reservations_fictives_exclues: 0 },
-  durees: { operations_comparees: 0, prevues_moyenne_minutes: null, reelles_moyenne_minutes: null },
-  occupation: { accessible: false, taux_pct: null }, pannes: { accessible: false } }
+  durees: { operations_comparees: 0, prevues_total_minutes: 0, reelles_total_minutes: 0, prevues_moyenne_minutes: null, reelles_moyenne_minutes: null },
+  occupation: { accessible: false, minutes_disponibles: 0, minutes_reservees: 0, taux_pct: null },
+  pannes: { accessible: false, nombre: 0, minutes_indisponibles: 0, en_cours: 0 } }
 const mill = { id: 1, nom: '[TEST] Huilerie publique', adresse: 'Adresse fictive', gouvernorat: 'Sfax', telephone: '',
   statut: 'active', longitude: 10.76, latitude: 34.74, distance_km: null, capacite_totale_kg_h: 1000, nombre_lignes_actives: 1 }
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data })
@@ -64,7 +65,7 @@ describe('Pages d’authentification et routing par rôle', () => {
     expect(fetcher.mock.calls.some(([url]) => url.startsWith('/api/reservations/'))).toBe(false)
     await login()
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/reservations?statut=confirmee'))
-    expect(await screen.findByText('Aucune réservation accessible pour le moment.')).toBeVisible()
+    expect(await screen.findByText('Aucune réservation pour le moment.')).toBeVisible()
   })
   it.each(['/app/admin', '/administration'])('refuse %s à un agriculteur sans requête administrateur', async path => {
     const fetcher = mockApi(farmer); show(path)
@@ -78,21 +79,75 @@ describe('Pages d’authentification et routing par rôle', () => {
     expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
     expect(screen.queryByRole('heading', { name: /chaque minute\s+compte\./ })).not.toBeInTheDocument()
   })
-  it.each(['proprietaire', 'agent', 'admin'] as const)('garde le catalogue /huileries dans le dashboard pour le rôle %s', async role => {
+  it.each(['proprietaire', 'agent', 'admin'] as const)('n’affiche pas « Trouver une huilerie » dans la sidebar staff pour %s', async role => {
     mockApi({ ...farmer, role, first_name: 'Amine', last_name: 'Ben Ali', email: 'amine@example.test' })
-    show('/huileries')
+    show(`/app/${role === 'admin' ? 'admin' : role}`)
     expect(await screen.findByRole('navigation', { name: 'Navigation de mon espace' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Trouver une huilerie' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Trouver une huilerie' })).not.toBeInTheDocument()
     expect(screen.getByText('Amine Ben Ali')).toBeVisible()
     expect(screen.queryByText('amine@example.test')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Retour à l’accueil/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Navigation principale' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/huileries')
+  })
+  it('limite la navigation agriculteur au catalogue et aux réservations', async () => {
+    mockApi(farmer); show('/')
+    const nav = await screen.findByRole('navigation', { name: 'Navigation principale' })
+    expect(within(nav).getByRole('link', { name: 'Trouver une huilerie' })).toBeVisible()
+    expect(within(nav).getByRole('link', { name: 'Mes réservations' })).toBeVisible()
+    expect(within(nav).queryByRole('link', { name: 'Planning journalier' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Opérations de trituration' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Gestion des huileries' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Utilisateurs' })).not.toBeInTheDocument()
+  })
+  it.each([
+    ['proprietaire', { planning: true, operations: true, agents: true, users: false, admin: false }],
+    ['agent', { planning: true, operations: true, agents: false, users: false, admin: false }],
+    ['admin', { planning: false, operations: false, agents: false, users: true, admin: true }],
+  ] as const)('adapte la sidebar métier au rôle %s', async (role, expected) => {
+    mockApi({ ...farmer, role }); show(`/app/${role}`)
+    const nav = await screen.findByRole('navigation', { name: 'Navigation de mon espace' })
+    const has = (name: string) => Boolean(within(nav).queryByRole('link', { name }))
+    expect(has('Planning journalier')).toBe(expected.planning)
+    expect(has('Opérations de trituration')).toBe(expected.operations)
+    expect(has('Agents')).toBe(expected.agents)
+    expect(has('Utilisateurs')).toBe(expected.users)
+    expect(has('Archives')).toBe(expected.users)
+    expect(has('Supervision administrateur')).toBe(expected.admin)
+    expect(has('Trouver une huilerie')).toBe(false)
+  })
+  it.each([
+    ['/planning', 'agriculteur'],
+    ['/operations', 'agriculteur'],
+    ['/gestion', 'agriculteur'],
+    ['/agents', 'agriculteur'],
+    ['/agents', 'agent'],
+    ['/administration', 'agent'],
+  ] as const)('refuse %s au rôle %s', async (path, role) => {
+    mockApi({ ...farmer, role }); show(path)
+    expect(await screen.findByRole('heading', { name: 'Accès non autorisé' })).toBeVisible()
+  })
+  it('applique la matrice roleAllowsPath', () => {
+    const owner = { ...farmer, role: 'proprietaire' as const }
+    const agent = { ...farmer, role: 'agent' as const }
+    const admin = { ...farmer, role: 'admin' as const }
+    expect(roleAllowsPath('/planning', farmer)).toBe(false)
+    expect(roleAllowsPath('/operations', farmer)).toBe(false)
+    expect(roleAllowsPath('/gestion', farmer)).toBe(false)
+    expect(roleAllowsPath('/agents', farmer)).toBe(false)
+    expect(roleAllowsPath('/reservations', farmer)).toBe(true)
+    expect(roleAllowsPath('/huileries', farmer)).toBe(true)
+    expect(roleAllowsPath('/planning', owner)).toBe(true)
+    expect(roleAllowsPath('/agents', owner)).toBe(true)
+    expect(roleAllowsPath('/agents', agent)).toBe(false)
+    expect(roleAllowsPath('/planning', agent)).toBe(true)
+    expect(roleAllowsPath('/administration', admin)).toBe(true)
+    expect(roleAllowsPath('/administration', owner)).toBe(false)
   })
   it.each(['/app/agriculteur', '/tableau-de-bord'])('redirige l’ancien accès agriculteur %s vers l’accueil personnalisé', async path => {
     mockApi(farmer); show(path)
-    expect(await screen.findByRole('heading', { name: 'Bonjour, test-farmer' })).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1 })).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent('/')
+    expect(document.querySelector('.farmer-home')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Navigation de mon espace' })).not.toBeInTheDocument()
   })
   it('utilise le même en-tête agriculteur sur les pages privées sans afficher la navigation historique en double', async () => {
@@ -108,6 +163,15 @@ describe('Pages d’authentification et routing par rôle', () => {
     mockApi({ ...farmer, role }); show(`/app/${role}`)
     expect(await screen.findByRole('heading', { name: title })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'Navigation de mon espace' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Répartition par statut' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Volume d’activité' })).toBeVisible()
+  })
+
+  it('montre le bandeau KPI et la charge agent sur la vue d’ensemble agent', async () => {
+    mockApi({ ...farmer, role: 'agent' }); show('/app/agent')
+    expect(await screen.findByRole('heading', { name: 'Répartition par statut' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Charge opérationnelle' })).toBeVisible()
+    expect(screen.getByLabelText('KPI')).toBeVisible()
   })
   it('rejette les retours externes, encodés, inconnus ou interdits', () => {
     for (const path of ['https://evil.test', '//evil.test', '/\\evil.test', '/%2f%2fevil.test', '/app/admin', '/administration', '/connexion', '/unknown', '/app/agriculteur/../admin']) {
@@ -131,7 +195,7 @@ describe('Pages d’authentification et routing par rôle', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Créer un compte' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Les mots de passe ne correspondent pas.')
     expect(fetcher.mock.calls.some(([url]) => url === '/api/auth/inscription/')).toBe(false)
-    await userEvent.click(within(form).getByRole('button', { name: 'Afficher' }))
+    await userEvent.click(within(form).getAllByRole('button', { name: 'Afficher le mot de passe' })[0])
     expect(within(form).getByLabelText('Mot de passe')).toHaveAttribute('type', 'text')
   })
   it('renvoie vers une connexion lors de l’expiration effective de la session', async () => {
@@ -161,7 +225,7 @@ describe('Pages d’authentification et routing par rôle', () => {
   it('change le mot de passe via l’API existante avec CSRF sans persister ses valeurs', async () => {
     const fetcher = mockApi(farmer, url => url === '/api/auth/mot-de-passe/' ? response({}) : undefined)
     show('/profil')
-    const form = await screen.findByRole('form', { name: 'Changer le mot de passe' })
+    const form = await screen.findByRole('form', { name: 'Sécurité' })
     for (const [label, value] of [['Mot de passe actuel', 'Old-password-928!'], ['Nouveau mot de passe', 'New-password-731!'], ['Confirmer le mot de passe', 'New-password-731!']]) {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } })
     }
@@ -221,7 +285,8 @@ describe('Fiche publique et langues', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Menu du compte de test-farmer' }))
     await userEvent.keyboard('{Escape}')
     expect(screen.getByRole('button', { name: 'Menu du compte de test-farmer' })).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Langue' }), 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'Langue' }))
+    await userEvent.click(screen.getByRole('option', { name: /العربية/ }))
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
   })
   it('reste publique et conserve quantité/horaire vers la connexion avant réservation', async () => {
@@ -241,11 +306,13 @@ describe('Fiche publique et langues', () => {
   it('traduit les pages complètes en arabe RTL et anglais sans perdre la saisie', async () => {
     mockApi(); show('/connexion')
     fireEvent.change(await screen.findByLabelText('Email ou nom d’utilisateur'), { target: { value: 'test-name' } })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Langue' }), 'ar')
+    await userEvent.click(screen.getByRole('button', { name: 'Langue' }))
+    await userEvent.click(screen.getByRole('option', { name: /العربية/ }))
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     expect(document.querySelector('#auth-username')).toHaveValue('test-name')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(i18n.t('auth:login'))
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'اللغة' }), 'en')
+    await userEvent.click(screen.getByRole('button', { name: 'اللغة' }))
+    await userEvent.click(screen.getByRole('option', { name: /English/ }))
     expect(document.documentElement).toHaveAttribute('dir', 'ltr')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in')
     expect(document.querySelector('#auth-username')).toHaveValue('test-name')

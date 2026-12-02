@@ -1,6 +1,12 @@
 # ZitouNet — traductions applicatives.
 msgid ""
-msgstr "Project-Id-Version: ZitouNet\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
+msgstr ""
+"Project-Id-Version: ZitouNet\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 msgid "Active"
 msgstr "Active"
@@ -62,8 +68,10 @@ msgstr "Cette transition de réservation n'est pas autorisée."
 msgid "Confirmée"
 msgstr "Confirmée"
 
-msgid "Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
-msgstr "Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
+msgid ""
+"Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
+msgstr ""
+"Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
 
 msgid "Création de la réservation"
 msgstr "Création de la réservation"
@@ -276,9 +284,12 @@ msgstr "Vous n'êtes pas autorisé à effectuer cette action."
 msgid "À replanifier"
 msgstr "À replanifier"
 
-
-msgid "Une opération dépasse son horaire prévu ; sa fin réelle doit être enregistrée."
-msgstr "Une opération dépasse son horaire prévu ; sa fin réelle doit être enregistrée."
+msgid ""
+"Une opération dépasse son horaire prévu ; sa fin réelle doit être "
+"enregistrée."
+msgstr ""
+"Une opération dépasse son horaire prévu ; sa fin réelle doit être "
+"enregistrée."
 
 msgid "L'attente maximale doit être comprise entre 0 et 10080 minutes."
 msgstr "L'attente maximale doit être comprise entre 0 et 10080 minutes."
@@ -298,12 +309,13 @@ msgstr "Ce nom d'utilisateur ou cette adresse email est déjà utilisé."
 msgid "Identifiants invalides ou compte inactif."
 msgstr "Identifiants invalides ou compte inactif."
 
-msgid "La vérification de sécurité a échoué. Rechargez la session et réessayez."
-msgstr "La vérification de sécurité a échoué. Rechargez la session et réessayez."
+msgid ""
+"La vérification de sécurité a échoué. Rechargez la session et réessayez."
+msgstr ""
+"La vérification de sécurité a échoué. Rechargez la session et réessayez."
 
 msgid "La recherche doit couvrir une période positive de sept jours maximum."
 msgstr "La recherche doit couvrir une période positive de sept jours maximum."
-
 
 msgid "Origine non vérifiée"
 msgstr "Origine non vérifiée"
@@ -320,8 +332,12 @@ msgstr "Historique insuffisant"
 msgid "Modèle expérimental évalué"
 msgstr "Modèle expérimental évalué"
 
-msgid "Durée calculée par la formule de référence ; aucun modèle prédictif validé n'est actif."
-msgstr "Durée calculée par la formule de référence ; aucun modèle prédictif validé n'est actif."
+msgid ""
+"Durée calculée par la formule de référence ; aucun modèle prédictif validé "
+"n'est actif."
+msgstr ""
+"Durée calculée par la formule de référence ; aucun modèle prédictif validé "
+"n'est actif."
 
 msgid "Origine des données invalide."
 msgstr "Origine des données invalide."
@@ -329,8 +345,10 @@ msgstr "Origine des données invalide."
 msgid "Un motif de qualification est requis (2 000 caractères maximum)."
 msgstr "Un motif de qualification est requis (2 000 caractères maximum)."
 
-msgid "Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
-msgstr "Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
+msgid ""
+"Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
+msgstr ""
+"Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
 
 msgid "Seule une opération terminée peut être qualifiée comme réelle."
 msgstr "Seule une opération terminée peut être qualifiée comme réelle."
@@ -344,8 +362,12 @@ msgstr "Aucune autre huilerie compatible n'a été trouvée dans ces limites."
 msgid "Autre huilerie proposée"
 msgstr "Autre huilerie proposée"
 
-msgid "La position de l'huilerie initiale est nécessaire pour proposer une alternative."
-msgstr "La position de l'huilerie initiale est nécessaire pour proposer une alternative."
+msgid ""
+"La position de l'huilerie initiale est nécessaire pour proposer une "
+"alternative."
+msgstr ""
+"La position de l'huilerie initiale est nécessaire pour proposer une "
+"alternative."
 
 msgid "La période doit être positive et ne pas dépasser 366 jours."
 msgstr "La période doit être positive et ne pas dépasser 366 jours."
@@ -380,20 +402,36 @@ msgstr "Réservation confirmée"
 msgid "Réservation refusée"
 msgstr "Réservation refusée"
 
-msgid "Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."
-msgstr "Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."
+msgid ""
+"Un nouvel horaire a été demandé pour la réservation #%(id)s ; la "
+"confirmation reste nécessaire."
+msgstr ""
+"Un nouvel horaire a été demandé pour la réservation #%(id)s ; la "
+"confirmation reste nécessaire."
 
-msgid "Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."
-msgstr "Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."
+msgid ""
+"Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le "
+"créneau avant de réserver."
+msgstr ""
+"Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le "
+"créneau avant de réserver."
 
-msgid "Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."
-msgstr "Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."
+msgid ""
+"Une panne affecte la réservation #%(id)s ; une replanification est "
+"nécessaire."
+msgstr ""
+"Une panne affecte la réservation #%(id)s ; une replanification est "
+"nécessaire."
 
 msgid "ZitouNet — Réinitialisation de votre mot de passe"
 msgstr "ZitouNet — Réinitialisation de votre mot de passe"
 
-msgid "Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce lien pour choisir un nouveau mot de passe :"
-msgstr "Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce lien pour choisir un nouveau mot de passe :"
+msgid ""
+"Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce "
+"lien pour choisir un nouveau mot de passe :"
+msgstr ""
+"Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce "
+"lien pour choisir un nouveau mot de passe :"
 
 msgid "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
 msgstr "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
@@ -401,14 +439,26 @@ msgstr "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
 msgid "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
 msgstr "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
 
-msgid "Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé."
-msgstr "Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé."
+msgid ""
+"Si un compte actif correspond à cette adresse, un lien de réinitialisation "
+"sera envoyé."
+msgstr ""
+"Si un compte actif correspond à cette adresse, un lien de réinitialisation "
+"sera envoyé."
 
-msgid "Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau lien."
-msgstr "Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau lien."
+msgid ""
+"Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau "
+"lien."
+msgstr ""
+"Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau "
+"lien."
 
-msgid "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe."
-msgstr "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe."
+msgid ""
+"Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de"
+" passe."
+msgstr ""
+"Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de"
+" passe."
 
 msgid "Activez votre compte ZitouNet"
 msgstr "Activez votre compte ZitouNet"
@@ -419,8 +469,12 @@ msgstr "Ce lien d’activation est invalide, expiré ou déjà utilisé."
 msgid "Compte créé. Consultez votre email pour activer votre compte."
 msgstr "Compte créé. Consultez votre email pour activer votre compte."
 
-msgid "Si cette adresse correspond à un compte en attente, un lien d’activation sera envoyé."
-msgstr "Si cette adresse correspond à un compte en attente, un lien d’activation sera envoyé."
+msgid ""
+"Si cette adresse correspond à un compte en attente, un lien d’activation "
+"sera envoyé."
+msgstr ""
+"Si cette adresse correspond à un compte en attente, un lien d’activation "
+"sera envoyé."
 
 msgid "Votre compte est activé. Vous pouvez maintenant vous connecter."
 msgstr "Votre compte est activé. Vous pouvez maintenant vous connecter."
@@ -430,7 +484,6 @@ msgstr "utilisateur"
 
 msgid "users"
 msgstr "utilisateurs"
-
 
 msgid "Nouvelle demande de réservation"
 msgstr "Nouvelle demande de réservation"
@@ -575,3 +628,89 @@ msgstr "ex. Sfax"
 
 msgid "Email ou nom d'utilisateur"
 msgstr "Email ou nom d'utilisateur"
+
+msgid "En retard"
+msgstr "En retard"
+
+msgid "Absent"
+msgstr "Absent"
+
+msgid "En file"
+msgstr "En file"
+
+msgid "Créneau proposé"
+msgstr "Créneau proposé"
+
+msgid "Réservation créée"
+msgstr "Réservation créée"
+
+msgid "Proposition de replanification"
+msgstr "Proposition de replanification"
+
+msgid "Créneau libéré depuis la liste d'attente"
+msgstr "Créneau libéré depuis la liste d'attente"
+
+msgid "Agriculteur en retard"
+msgstr "Agriculteur en retard"
+
+msgid "Agriculteur absent"
+msgstr "Agriculteur absent"
+
+msgid ""
+"Une proposition de replanification est prête pour la réservation #%(id)s ; "
+"validez-la avant d'informer l'agriculteur."
+msgstr ""
+"Une proposition de replanification est prête pour la réservation #%(id)s ; "
+"validez-la avant d'informer l'agriculteur."
+
+msgid ""
+"Un créneau libéré vous est proposé pour la réservation #%(id)s depuis la "
+"liste d'attente."
+msgstr ""
+"Un créneau libéré vous est proposé pour la réservation #%(id)s depuis la "
+"liste d'attente."
+
+msgid "L'agriculteur est en retard pour la réservation #%(id)s."
+msgstr "L'agriculteur est en retard pour la réservation #%(id)s."
+
+msgid ""
+"L'agriculteur est absent pour la réservation #%(id)s ; le créneau est "
+"libéré."
+msgstr ""
+"L'agriculteur est absent pour la réservation #%(id)s ; le créneau est "
+"libéré."
+
+msgid "Proposition de replanification à valider"
+msgstr "Proposition de replanification à valider"
+
+msgid "Créneau proposé depuis la liste d'attente"
+msgstr "Créneau proposé depuis la liste d'attente"
+
+msgid "Aucune proposition automatique ; replanifiez manuellement."
+msgstr "Aucune proposition automatique ; replanifiez manuellement."
+
+msgid ""
+"Proposition générée après incident ; validez avant d'informer l'agriculteur."
+msgstr ""
+"Proposition générée après incident ; validez avant d'informer l'agriculteur."
+
+msgid "Aucune proposition de replanification à valider."
+msgstr "Aucune proposition de replanification à valider."
+
+msgid "Proposition de replanification invalide."
+msgstr "Proposition de replanification invalide."
+
+msgid "Proposition validée après incident."
+msgstr "Proposition validée après incident."
+
+msgid "Seuls les agriculteurs peuvent rejoindre la liste d'attente."
+msgstr "Seuls les agriculteurs peuvent rejoindre la liste d'attente."
+
+msgid "Entrée de liste d'attente introuvable."
+msgstr "Entrée de liste d'attente introuvable."
+
+msgid "Cette entrée n'est plus active."
+msgstr "Cette entrée n'est plus active."
+
+msgid "Créneau libéré attribué depuis la liste d'attente."
+msgstr "Créneau libéré attribué depuis la liste d'attente."

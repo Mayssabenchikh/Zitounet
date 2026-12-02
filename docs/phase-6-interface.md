@@ -37,7 +37,8 @@ panne, la quantité ou la durée de préparation peut empêcher ce créneau.
 | `/huileries` | Carte, recherche, disponibilité, alternatives et demande de réservation ; calendrier de suggestions sur 24 heures |
 | `/tableau-de-bord` | Compteurs réels du périmètre, liens métier et notifications internes existantes |
 | `/gestion` | Huileries accessibles et création par propriétaire/administrateur |
-| `/gestion/<id>` | Fiche, GPS, lignes, horaires, incidents, équipe et transfert selon habilitation |
+| `/gestion/<id>` | Fiche, GPS, lignes, horaires, incidents et équipe selon habilitation |
+| `/agents` | Création et liste des comptes agents (propriétaire / administrateur, sidebar) |
 | `/reservations` | Filtres, historique et actions autorisées sur les réservations |
 | `/planning` | Agenda de la journée en heure tunisienne, avec pagination |
 | `/operations` | Dates et quantités réellement enregistrées lors de la trituration |
@@ -60,11 +61,10 @@ annulés s'ils sont futurs. Les gestionnaires disposent des types panne,
 maintenance et autre indisponibilité. Un agent habilité à signaler une panne ne
 dispose que du type panne et n'obtient pas les outils de gestion.
 
-Seuls propriétaire et administrateur accèdent à l'équipe et au transfert.
-L'habilitation utilise l'identifiant d'un compte agent/propriétaire existant,
-fourni par la personne et visible dans son profil. La liste affiche le nom de
-compte, le rôle local, l'activation et l'autorisation de signalement, sans ouvrir
-un annuaire global aux propriétaires.
+Seuls propriétaire et administrateur accèdent à l'équipe.
+La création de compte agent se fait hors fiche huilerie, via `/agents` (sidebar).
+L'onglet Équipe rattache ensuite un agent existant par **username**. La liste
+affiche le username, le rôle local, l'activation et l'autorisation de signalement.
 
 ### Réservations et agents
 

@@ -13,6 +13,7 @@ import DashboardLayout from './layouts/DashboardLayout'
 import CatalogueLayout from './layouts/CatalogueLayout'
 import { DashboardRedirect, RequireAuth, StatusPage } from './app/Access'
 import { dashboardPath, isFarmer } from './features/auth/access'
+import { pageTitleKey } from './features/auth/pageTitle'
 import './portal.css'
 const MillFinder = lazy(() => import('./MillFinder'))
 const ProfilePage = lazy(() => import('./AccountPages').then(module => ({ default: module.ProfilePage })))
@@ -21,6 +22,8 @@ const DashboardPage = lazy(() => import('./Dashboard').then(module => ({ default
 const StatisticsPage = lazy(() => import('./Dashboard').then(module => ({ default: module.StatisticsPage })))
 const MillsWorkspacePage = lazy(() => import('./MillWorkspace').then(module => ({ default: module.MillsWorkspacePage })))
 const MillDetailPage = lazy(() => import('./MillWorkspace').then(module => ({ default: module.MillDetailPage })))
+const AgentsWorkspacePage = lazy(() => import('./MillWorkspace').then(module => ({ default: module.AgentsWorkspacePage })))
+const UsersWorkspacePage = lazy(() => import('./UsersWorkspace').then(module => ({ default: module.UsersWorkspacePage })))
 const BookingDetailsPage = lazy(() => import('./BookingsWorkspace').then(module => ({ default: module.BookingDetailsPage })))
 const BookingsWorkspacePage = lazy(() => import('./BookingsWorkspace').then(module => ({ default: module.BookingsWorkspacePage })))
 const OperationsPage = lazy(() => import('./BookingsWorkspace').then(module => ({ default: module.OperationsPage })))
@@ -46,12 +49,17 @@ function AppContent() {
     previousPath.current = location.pathname
   }, [location.pathname, location.hash])
   useEffect(() => {
-    document.title = t('landing:documentTitle')
-  }, [t, i18n.resolvedLanguage])
+    const mapped = pageTitleKey(location.pathname)
+    if (!mapped || mapped.key === 'documentTitle') {
+      document.title = t('landing:documentTitle')
+      return
+    }
+    document.title = `${t(`${mapped.ns}:${mapped.key}`)} · ZitouNet`
+  }, [t, i18n.resolvedLanguage, location.pathname])
   const authPage = ['/connexion', '/inscription', '/activation-compte', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'].includes(location.pathname)
   const farmer = !!user && isFarmer(user)
   const staff = !!user && !farmer
-  const staffShell = staff && /^\/(app(?:\/|$)|tableau-de-bord|reservations|gestion|profil|planning|operations|administration|statistiques|huileries)/.test(location.pathname)
+  const staffShell = staff && /^\/(app(?:\/|$)|tableau-de-bord|reservations|gestion|agents|utilisateurs|profil|planning|operations|administration|statistiques|huileries)/.test(location.pathname)
   const showMarketingHeader = !authPage && !pending && !user
   return <>
     <a className="skip-link" href="#main-content">{t('landing:skip')}</a>
@@ -70,8 +78,10 @@ function AppContent() {
         <Link to="/huileries" aria-current={location.pathname.startsWith('/huileries') ? 'page' : undefined}>{t('landing:findMill')}</Link>
         <Link to="/#comment-ca-marche">{t('landing:howButton')}</Link><Link to="/#a-propos">{t('landing:about')}</Link>
       </nav>
-      <AccountNavigation />
-      <LanguagePicker />
+      <div className="header-actions">
+        <AccountNavigation />
+        <LanguagePicker />
+      </div>
       </div>
     </div></header>}
     <div id={staffShell ? undefined : 'main-content'} tabIndex={-1}>
@@ -96,9 +106,12 @@ function AppContent() {
         <Route path="/reservations/:id" element={<BookingDetailsPage />} />
         <Route path="/gestion" element={<MillsWorkspacePage />} />
         <Route path="/gestion/:id" element={<MillDetailPage />} />
+        <Route path="/agents" element={<AgentsWorkspacePage />} />
+        <Route path="/utilisateurs" element={<UsersWorkspacePage />} />
+        <Route path="/utilisateurs/archives" element={<UsersWorkspacePage archives />} />
         <Route path="/planning" element={<PlanningPage />} />
         <Route path="/operations" element={<OperationsPage />} />
-        <Route path="/administration" element={<AdministrationPage />} />
+        <Route path="/administration" element={<Navigate replace to="/app/admin" />} />
         <Route path="/profil" element={<ProfilePage />} />
         <Route path="/notifications" element={<DashboardRedirect />} />
         <Route path="/statistiques" element={<StatisticsPage />} />

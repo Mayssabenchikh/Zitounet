@@ -9,17 +9,22 @@ from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from accounts.serializers import LoginSerializer, PasswordSerializer, ProfileInputSerializer, ProfileSerializer, RegistrationSerializer
-from accounts.serializers import PasswordResetConfirmSerializer, PasswordResetRequestSerializer
+from accounts.serializers import (
+    AdminCreateUserSerializer, AdminUpdateUserSerializer, LoginSerializer,
+    PasswordResetConfirmSerializer, PasswordResetRequestSerializer, PasswordSerializer,
+    ProfileInputSerializer, ProfileSerializer, RegistrationSerializer,
+)
 from bookings.serializers import (
     BookingCreateSerializer, BookingFilterSerializer, BookingReasonSerializer, BookingSerializer,
     CancelSerializer, FinishSerializer, HistorySerializer, NotificationSerializer, OperationSerializer, RescheduleSerializer,
     IndicatorFilterSerializer, AlternativeSerializer,
 )
 from mills.management_serializers import (
-    ExtendSerializer, IncidentInputSerializer, IncidentSerializer, LineCreateSerializer, LineInputSerializer, LineSerializer,
+    AssignableAgentSerializer, CreateMillAgentSerializer, CreatedAgentSerializer, ExtendSerializer,
+    IncidentInputSerializer, IncidentSerializer, LineCreateSerializer, LineInputSerializer, LineSerializer,
     ManagedMillSerializer, MemberInputSerializer, MemberSerializer, MillCreateSerializer, MillPatchSerializer,
-    OpeningInputSerializer, OpeningPatchSerializer, OpeningSerializer, OwnerInputSerializer, ReasonSerializer, ResolutionSerializer,
+    MillPhotoInputSerializer, OpeningInputSerializer, OpeningPatchSerializer, OpeningSerializer,
+    OwnerInputSerializer, ReasonSerializer, ResolutionSerializer, UpdateMillAgentSerializer,
 )
 from mills.serializers import AvailabilityRequestSerializer, CalendarRequestSerializer, GPSRequestSerializer, HuilerieCarteSerializer, NearbyRequestSerializer, RecommendationRequestSerializer
 from predictions.serializers import QualificationSerializer
@@ -138,7 +143,15 @@ def build_schema():
     endpoint('/api/auth/mot-de-passe/', 'post', 'Changer son mot de passe', body=PasswordSerializer)
     endpoint('/api/auth/mot-de-passe-oublie/', 'post', 'Demander un lien sans révéler l’existence du compte', body=PasswordResetRequestSerializer, private=False)
     endpoint('/api/auth/reinitialiser-mot-de-passe/', 'post', 'Définir un nouveau mot de passe avec un jeton temporaire', body=PasswordResetConfirmSerializer, private=False)
-    endpoint('/api/auth/utilisateurs/', 'get', 'Utilisateurs : administrateur uniquement', output=ProfileSerializer, paged=True)
+    endpoint('/api/auth/utilisateurs/', 'get', 'Utilisateurs actifs ou archives (?archives=true)', output=ProfileSerializer, paged=True)
+    endpoint('/api/auth/utilisateurs/', 'post', 'Créer un utilisateur (tout rôle) : administrateur uniquement',
+             body=AdminCreateUserSerializer, output=ProfileSerializer, created=True)
+    endpoint('/api/auth/utilisateurs/{pk}/', 'get', 'Détail utilisateur : administrateur', output=ProfileSerializer)
+    endpoint('/api/auth/utilisateurs/{pk}/', 'patch', 'Modifier un utilisateur : administrateur',
+             body=AdminUpdateUserSerializer, output=ProfileSerializer)
+    endpoint('/api/auth/utilisateurs/{pk}/desactiver/', 'post', 'Désactiver (archiver) un utilisateur')
+    endpoint('/api/auth/utilisateurs/{pk}/reactiver/', 'post', 'Réactiver un utilisateur archivé', output=ProfileSerializer)
+    endpoint('/api/auth/utilisateurs/{pk}/supprimer/', 'post', 'Supprimer définitivement un utilisateur')
     for collection, detail, read, create, update in [
         ('huileries/', 'huileries/{pk}/', ManagedMillSerializer, MillCreateSerializer, MillPatchSerializer),
         ('huileries/{pk}/lignes/', 'lignes/{pk}/', LineSerializer, LineCreateSerializer, LineInputSerializer),
@@ -149,6 +162,14 @@ def build_schema():
         endpoint('/api/gestion/' + detail, 'get', 'Détail dans le périmètre local', output=read)
         endpoint('/api/gestion/' + detail, 'patch', 'Modification métier autorisée', body=update, output=read)
     endpoint('/api/gestion/huileries/{pk}/transferer/', 'post', 'Transfert par propriétaire ou administrateur', body=OwnerInputSerializer, output=ManagedMillSerializer)
+    endpoint('/api/gestion/huileries/{pk}/photo/', 'post', 'Photo d’huilerie (multipart JPEG/PNG/WebP, 2 Mo max)', body=MillPhotoInputSerializer, output=ManagedMillSerializer)
+    endpoint('/api/gestion/huileries/{pk}/archiver/', 'post', 'Archivage logique d’une huilerie', output=ManagedMillSerializer)
+    endpoint('/api/gestion/agents/', 'get', 'Liste des comptes agents — propriétaire ou administrateur', output=CreatedAgentSerializer, paged=True)
+    endpoint('/api/gestion/agents/', 'post', 'Créer un compte agent (sidebar) — propriétaire ou administrateur', body=CreateMillAgentSerializer, output=CreatedAgentSerializer, created=True)
+    endpoint('/api/gestion/agents/{pk}/', 'get', 'Détail d’un compte agent — propriétaire ou administrateur', output=CreatedAgentSerializer)
+    endpoint('/api/gestion/agents/{pk}/', 'patch', 'Modifier un compte agent — propriétaire ou administrateur', body=UpdateMillAgentSerializer, output=CreatedAgentSerializer)
+    endpoint('/api/gestion/agents/{pk}/desactiver/', 'post', 'Désactiver un compte agent — propriétaire ou administrateur', output=CreatedAgentSerializer)
+    endpoint('/api/gestion/huileries/{pk}/agents-disponibles/', 'get', 'Agents rattachables à l’huilerie (username)', output=AssignableAgentSerializer)
     endpoint('/api/gestion/huileries/{pk}/membres/', 'get', 'Habilitations : propriétaire ou administrateur', paged=True, output=MemberSerializer)
     endpoint('/api/gestion/huileries/{pk}/membres/', 'post', 'Attribuer une habilitation locale', body=MemberInputSerializer, output=MemberSerializer)
     endpoint('/api/gestion/huileries/{pk}/membres/{user_id}/retirer/', 'post', 'Révoquer une habilitation', output=MemberSerializer)

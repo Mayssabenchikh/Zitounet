@@ -1,11 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Icon, Reveal, scrollToSection } from './Visuals'
-import { useAuth } from './Auth'
 
-const MillFinder = lazy(() => import('./MillFinder'))
-const FarmerHomeSections = lazy(() => import('./Dashboard').then(module => ({ default: module.FarmerHomeSections })))
 const asset = (path: string) => `/assets/${path}`
 
 function HeroLandscape() {
@@ -33,33 +29,8 @@ function HeroLandscape() {
   </div>
 }
 
-function NearbyMills() {
-  const { t } = useTranslation('landing')
-  const ref = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    if (ready || !ref.current) return
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { setReady(true); observer.disconnect() }
-    }, { rootMargin: '300px' })
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [ready])
-  return <section className="nearby-section section-shell" id="explorer" aria-labelledby="nearby-title" tabIndex={-1}>
-    <div className="section-heading"><div><p className="premium-eyebrow">{t('mapEyebrow')}</p>
-      <h2 id="nearby-title">{t('mapTitle')}</h2></div><p>{t('mapIntro')}</p></div>
-    <div ref={ref} className="map-mount">
-      {ready ? <Suspense fallback={<p className="map-loading" role="status">{t('mapLoading')}</p>}><MillFinder embedded /></Suspense>
-        : <p className="map-loading" role="status">{t('mapLoading')}</p>}
-    </div>
-    <p className="catalogue-note"><Icon name="check" />{t('catalogueNote')}</p>
-  </section>
-}
-
 export default function HomePage() {
   const { t } = useTranslation(['landing', 'workspace', 'common'])
-  const { user } = useAuth()
-  const farmer = user?.role === 'agriculteur' && !user.is_administrator
   return <main className="premium-home">
     <section className="cinematic-hero" aria-labelledby="home-title">
       <HeroLandscape />
@@ -72,25 +43,12 @@ export default function HomePage() {
             <button className="premium-button secondary" type="button" onClick={() => scrollToSection('comment-ca-marche')}><Icon name="play" />{t('howButton')}</button></div>
           <div className="hero-assurances"><span><Icon name="pin" />{t('forTunisia')}</span><span><Icon name="clock" />{t('checkedSlots')}</span></div>
         </div>
-        <aside className="hero-panel" aria-hidden="true">
-          <div className="hero-panel-card">
-            <span className="hero-panel-kicker">{t('eyebrow')}</span>
-            <strong>{t('checkedSlots')}</strong>
-            <div className="hero-panel-bars" aria-hidden="true">
-              <span /><span /><span /><span />
-            </div>
-            <p>{t('machineCaption')}</p>
-          </div>
-        </aside>
       </div>
-      <div className="hero-baseline"><span>{t('harvestLine')}</span><a href="#explorer" onClick={event => { event.preventDefault(); scrollToSection('explorer') }}><Icon name="arrow" />{t('explore')}</a></div>
+      <div className="hero-baseline">
+        <span>{t('harvestLine')}</span>
+        <Link to="/huileries"><Icon name="arrow" />{t('explore')}</Link>
+      </div>
     </section>
-
-    {farmer && <Suspense fallback={<p className="farmer-home-loading" role="status">{t('common:loading')}</p>}>
-      <FarmerHomeSections />
-    </Suspense>}
-
-    <NearbyMills />
 
     <section className="how-section section-shell" id="comment-ca-marche" aria-labelledby="how-title" tabIndex={-1}>
       <Reveal className="centered-heading"><p className="premium-eyebrow">{t('howEyebrow')}</p><h2 id="how-title">{t('howTitle')}</h2><p>{t('howIntro')}</p></Reveal>

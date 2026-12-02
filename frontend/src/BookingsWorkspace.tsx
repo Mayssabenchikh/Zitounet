@@ -1,21 +1,26 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, getBooking } from './api'
 import { StatusPage } from './app/Access'
 import { useAuth } from './Auth'
+import { isFarmer } from './features/auth/access'
 import { date, number, tomorrowMorning, tunisInputToISO } from './format'
-import { bookingAction, filteredBookings, getHistory, getOperations, type BookingFilters } from './workspaceApi'
-import { AccountGate, ActionButton, Pager, QueryState, ResourceForm, usePrivateQuery, WorkspaceNav, type FormField } from './workspace'
+import { bookingAction, filteredBookings, getHistory, getOperations, validateReplanProposal, type BookingFilters } from './workspaceApi'
+import { AccountGate, ActionButton, Pager, QueryState, ResourceForm, usePrivateQuery, type FormField } from './workspace'
 import type { Booking, BookingAction } from './types'
 import { AlternativeRequest } from './AlternativeRequest'
+import DayAgenda from './DayAgenda'
+import { Icon } from './Visuals'
 
-const statuses = ['en_attente', 'confirmee', 'a_replanifier', 'en_cours', 'terminee', 'refusee', 'annulee', 'expiree']
+const statuses = ['en_attente', 'confirmee', 'a_replanifier', 'en_retard', 'absent', 'en_cours', 'terminee', 'refusee', 'annulee', 'expiree']
 export function BookingsWorkspacePage() { return <AccountGate><BookingList /></AccountGate> }
-export function PlanningPage() { return <AccountGate><BookingList planning /></AccountGate> }
+export function PlanningPage() { return <AccountGate staff><BookingList planning /></AccountGate> }
 
 function BookingList({ planning = false }: { planning?: boolean }) {
-  const { t, i18n } = useTranslation(['workspace', 'auth'])
+  const { t, i18n } = useTranslation(['workspace', 'auth', 'portal', 'common'])
+  const { user } = useAuth()
+  const language = i18n.resolvedLanguage ?? 'fr'
   const [params] = useSearchParams()
   const [day, setDay] = useState(() => tomorrowMorning().slice(0, 10))
   const [status, setStatus] = useState('')
@@ -27,39 +32,191 @@ function BookingList({ planning = false }: { planning?: boolean }) {
   })
   const [page, setPage] = useState(1)
   const [invalid, setInvalid] = useState(false)
-  const query = usePrivateQuery(['reservation-list', filters, page], signal => filteredBookings(page, filters, signal))
-  function submit(event: FormEvent) {
-    event.preventDefault(); setInvalid(false)
+  const query = usePrivateQuery(['reservation-list', filters, page, planning],
+    signal => filteredBookings(page, filters, signal, planning ? 100 : 5))
+  const millId = filters.huilerie_id
+  const hasActiveFilters = !planning && !!(filters.statut || filters.debut_apres || filters.debut_avant)
+  const title = planning ? t('planning')
+    : !user || isFarmer(user) ? t('auth:bookings')
+      : (user.role === 'proprietaire' || user.role === 'admin' || user.is_administrator)
+        ? t('portal:receivedBookings')
+        : t('portal:millBookings')
+  function applyBookingFilters(next: { status?: string; after?: string; before?: string }) {
+    const nextStatus = next.status ?? status
+    const nextAfter = next.after ?? after
+    const nextBefore = next.before ?? before
+    setInvalid(false)
     try {
-      setFilters({ huilerie_id: filters.huilerie_id, ...(status ? { statut: status } : {}),
-        ...(planning ? dayFilters(day) : { ...(after ? { debut_apres: tunisInputToISO(after) } : {}),
-          ...(before ? { debut_avant: tunisInputToISO(before) } : {}) }) })
+      setFilters({
+        ...(millId ? { huilerie_id: millId } : {}),
+        ...(nextStatus ? { statut: nextStatus } : {}),
+        ...(nextAfter ? { debut_apres: tunisInputToISO(nextAfter) } : {}),
+        ...(nextBefore ? { debut_avant: tunisInputToISO(nextBefore) } : {}),
+      })
       setPage(1)
     } catch { setInvalid(true) }
   }
-  return <main className="workspace-page"><WorkspaceNav /><h1>{t(planning ? 'planning' : 'auth:bookings')}</h1>
-    <p className="field-hint">{t(planning ? 'planningHelp' : 'bookingScope')}</p>
-    <form className="filter-form" onSubmit={submit}>
-      {planning ? <div><label htmlFor="planning-day">{t('day')}</label><input id="planning-day" type="date" required dir="ltr"
-        value={day} onChange={event => setDay(event.target.value)} /></div> : <>
-        <div><label htmlFor="bookings-after">{t('startsAfter')}</label><input id="bookings-after" type="datetime-local" dir="ltr"
-          value={after} onChange={event => setAfter(event.target.value)} /></div>
-        <div><label htmlFor="bookings-before">{t('startsBefore')}</label><input id="bookings-before" type="datetime-local" dir="ltr"
-          value={before} onChange={event => setBefore(event.target.value)} /></div>
-      </>}
-      <div><label htmlFor="booking-status">{t('status')}</label><select id="booking-status" value={status} onChange={event => setStatus(event.target.value)}>
-        <option value="">{t('allStatuses')}</option>{statuses.map(value => <option key={value} value={value}>{t(`statuses.${value}`)}</option>)}
-      </select></div>
-      <button className="primary-button">{t('filter')}</button>
-      {filters.huilerie_id && <button type="button" className="text-button" onClick={() => { setFilters({ ...filters, huilerie_id: undefined }); setPage(1) }}>{t('allMills')}</button>}
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (planning) {
+      setInvalid(false)
+      try {
+        setFilters({ ...(millId ? { huilerie_id: millId } : {}), ...(status ? { statut: status } : {}), ...dayFilters(day) })
+        setPage(1)
+      } catch { setInvalid(true) }
+      return
+    }
+    applyBookingFilters({})
+  }
+  function resetFilters() {
+    setStatus(''); setAfter(''); setBefore(''); setInvalid(false)
+    setFilters(millId ? { huilerie_id: millId } : {}); setPage(1)
+  }
+  const filterSummary = !planning && (
+    hasActiveFilters
+      ? [
+          filters.statut ? t('filterSummaryStatus', { status: t(`statuses.${filters.statut}`) }) : null,
+          filters.debut_apres ? t('filterSummaryFrom', { date: date(filters.debut_apres, language) }) : null,
+          filters.debut_avant ? t('filterSummaryUntil', { date: date(filters.debut_avant, language) }) : null,
+        ].filter(Boolean).join(' · ')
+      : t('filterSummaryAll')
+  )
+  if (planning) {
+    return <main className="workspace-page planning-workspace">
+      <header className="planning-toolbar">
+        <div className="planning-toolbar-copy">
+          <span className="planning-toolbar-icon" aria-hidden="true"><Icon name="calendar" /></span>
+          <div>
+            <h1>{title}</h1>
+            <p className="dashboard-intro">{t('planningHelp')}</p>
+          </div>
+        </div>
+      </header>
+      {invalid && <p role="alert" className="error">{t('invalidForm')}</p>}
+      <div className="planning-panel">
+        <QueryState query={query}>
+          <DayAgenda day={day} bookings={query.data?.results ?? []} toolbar={
+            <form className="planning-filter-form" onSubmit={submit}>
+              <div className="planning-filter-field">
+                <label htmlFor="planning-day">{t('day')}</label>
+                <input id="planning-day" type="date" required dir="ltr" value={day}
+                  onChange={event => setDay(event.target.value)} />
+              </div>
+              <div className="planning-filter-field">
+                <label htmlFor="booking-status">{t('status')}</label>
+                <select id="booking-status" value={status} onChange={event => setStatus(event.target.value)}>
+                  <option value="">{t('allStatuses')}</option>
+                  {statuses.map(value => <option key={value} value={value}>{t(`statuses.${value}`)}</option>)}
+                </select>
+              </div>
+              <div className="planning-filter-actions">
+                <button className="primary-button planning-filter-submit">{t('filter')}</button>
+                <div className="planning-total" role="status">
+                  <span className="planning-total-label">{t('planningTotal')}</span>
+                  <strong className="planning-total-value">
+                    {number(query.data?.count ?? query.data?.results.length ?? 0, language)}
+                  </strong>
+                </div>
+                {millId && <button type="button" className="text-button"
+                  onClick={() => { setFilters({ ...filters, huilerie_id: undefined }); setPage(1) }}>{t('allMills')}</button>}
+              </div>
+            </form>
+          } />
+        </QueryState>
+      </div>
+    </main>
+  }
+
+  return <main className="workspace-page bookings-workspace">
+    <header className="bookings-toolbar">
+      <div className="bookings-toolbar-copy">
+        <span className="bookings-toolbar-icon" aria-hidden="true"><Icon name="clock" /></span>
+        <div>
+          <h1>{title}</h1>
+          <p className="dashboard-intro">{t('bookingScope')}</p>
+        </div>
+      </div>
+    </header>
+
+    <form className="bookings-filters" onSubmit={submit}>
+      <fieldset className="bookings-filter-panel">
+        <legend>{t('bookingFilters')}</legend>
+        <div className="bookings-filter-grid">
+          <div>
+            <label htmlFor="booking-status">{t('status')}</label>
+            <select id="booking-status" value={status} onChange={event => {
+              const value = event.target.value; setStatus(value); applyBookingFilters({ status: value })
+            }}>
+              <option value="">{t('allStatuses')}</option>
+              {statuses.map(value => <option key={value} value={value}>{t(`statuses.${value}`)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="bookings-after">{t('startsAfter')}</label>
+            <input id="bookings-after" type="datetime-local" dir="ltr" value={after}
+              onChange={event => {
+                const value = event.target.value; setAfter(value); applyBookingFilters({ after: value })
+              }} />
+          </div>
+          <div>
+            <label htmlFor="bookings-before">{t('startsBefore')}</label>
+            <input id="bookings-before" type="datetime-local" dir="ltr" value={before}
+              onChange={event => {
+                const value = event.target.value; setBefore(value); applyBookingFilters({ before: value })
+              }} />
+          </div>
+        </div>
+        <div className="bookings-filter-bar">
+          <p className={`bookings-filter-result${hasActiveFilters ? ' is-filtered' : ''}`} role="status">
+            {t('filterSummaryLabel', { detail: filterSummary })}
+          </p>
+          <div className="bookings-filter-bar-actions">
+            {millId && <button type="button" className="text-button" onClick={() => { setFilters({ ...filters, huilerie_id: undefined }); setPage(1) }}>{t('allMills')}</button>}
+            <button type="button" className="bookings-reset-button" onClick={resetFilters}
+              disabled={!hasActiveFilters && !status && !after && !before}
+              aria-disabled={!hasActiveFilters && !status && !after && !before}>
+              {t('resetFilters')}
+            </button>
+          </div>
+        </div>
+      </fieldset>
     </form>
     {invalid && <p role="alert" className="error">{t('invalidForm')}</p>}
-    <QueryState query={query}>
-      {query.data?.results.length === 0 && <p>{t('auth:emptyBookings')}</p>}
-      {query.data && <p className="field-hint">{t('total', { amount: number(query.data.count, i18n.resolvedLanguage ?? 'fr') })}</p>}
-      <div className={planning ? 'daily-agenda' : 'bookings-list'}>{query.data?.results.map(booking => <BookingCard key={booking.id} booking={booking} />)}</div>
-      <Pager data={query.data} page={page} setPage={setPage} busy={query.isFetching} />
-    </QueryState>
+
+    <section className="bookings-panel">
+      <div className="bookings-panel-body">
+        <QueryState query={query}>
+          {query.data?.results.length === 0
+            ? <p className="empty-state">{t(hasActiveFilters ? 'emptyFilteredBookings' : 'auth:emptyBookings')}</p>
+            : <div className="bookings-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('status')}</th>
+                      <th scope="col">{t('millName')}</th>
+                      <th scope="col">{t('bookingRef')}</th>
+                      <th scope="col">{t('bookingLine')}</th>
+                      <th scope="col">{t('bookingSlot')}</th>
+                      <th scope="col">{t('bookingQuantity')}</th>
+                      <th scope="col">{t('bookingNote')}</th>
+                      <th scope="col"><span className="sr-only">{t('lineActions')}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {query.data?.results.map(booking => <BookingTableRows key={booking.id} booking={booking} />)}
+                  </tbody>
+                </table>
+              </div>}
+        </QueryState>
+      </div>
+      <div className="bookings-pagination">
+        <p className="bookings-pagination-count">
+          {t('total', { amount: number(query.data?.count ?? 0, language) })}
+        </p>
+        <Pager data={query.data ?? { count: 0, next: null, previous: null, results: [] }}
+          page={page} setPage={setPage} busy={query.isFetching} always />
+      </div>
+    </section>
   </main>
 }
 
@@ -69,23 +226,91 @@ export function dayFilters(day: string): BookingFilters {
   return { fin_apres: start, debut_avant: tunisInputToISO(`${next}T00:00`) }
 }
 
-function BookingCard({ booking }: { booking: Booking }) {
+function bookingActionFields(action: BookingAction, booking: Booking, t: (key: string) => string): FormField[] {
+  if (action === 'terminer') return [
+    { name: 'quantite_reelle_kg', label: t('actualQuantity'), type: 'decimal', required: true, value: booking.quantite_estimee_kg },
+    { name: 'observation', label: t('observation'), type: 'textarea', maxLength: 5000 },
+  ]
+  if (action === 'replanifier') return [
+    { name: 'debut_prevu', label: t('newStart'), type: 'datetime', required: true, value: tomorrowMorning() },
+    { name: 'motif', label: t('reason'), type: 'textarea', maxLength: 2000 },
+  ]
+  if (action === 'retard' || action === 'absent') return [
+    { name: 'motif', label: t('reason'), type: 'textarea', maxLength: 2000 },
+  ]
+  return [{ name: 'motif', label: t('reason'), type: 'textarea', maxLength: 2000, required: true }]
+}
+
+function bookingAllowedActions(booking: Booking, userId?: number): BookingAction[] {
+  return booking.actions_autorisees ?? (booking.agriculteur_id === userId
+    && ['en_attente', 'confirmee', 'a_replanifier', 'en_retard'].includes(booking.statut) ? ['annuler'] : [])
+}
+
+const instantActions = ['confirmer', 'annuler', 'demarrer', 'valider-proposition']
+
+function BookingActions({ booking, compact = false }: { booking: Booking; compact?: boolean }) {
   const { t, i18n } = useTranslation(['workspace', 'auth'])
   const language = i18n.resolvedLanguage ?? 'fr'
   const { user } = useAuth()
   const [action, setAction] = useState<BookingAction | null>(null)
-  const actions = booking.actions_autorisees ?? (booking.agriculteur_id === user?.id
-    && ['en_attente', 'confirmee', 'a_replanifier'].includes(booking.statut) ? ['annuler'] : [])
-  let fields: FormField[] = []
-  if (action === 'terminer') fields = [
-    { name: 'quantite_reelle_kg', label: t('actualQuantity'), type: 'decimal', required: true, value: booking.quantite_estimee_kg },
-    { name: 'observation', label: t('observation'), type: 'textarea', maxLength: 5000 },
-  ]
-  else if (action === 'replanifier') fields = [
-    { name: 'debut_prevu', label: t('newStart'), type: 'datetime', required: true, value: tomorrowMorning() },
-    { name: 'motif', label: t('reason'), type: 'textarea', maxLength: 2000 },
-  ]
-  else fields = [{ name: 'motif', label: t('reason'), type: 'textarea', maxLength: 2000, required: true }]
+  const actions = bookingAllowedActions(booking, user?.id)
+  const proposal = booking.proposition_replanification
+  const fields = action ? bookingActionFields(action, booking, t) : []
+  return <>
+    {proposal?.debut_prevu && proposal.fin_prevue && <div className="saturation-banner" role="status">
+      <p>{t('proposalPending', {
+        mill: proposal.huilerie_nom ?? booking.huilerie_nom,
+        start: date(proposal.debut_prevu, language),
+        end: date(proposal.fin_prevue, language),
+      })}</p>
+      <p className="field-hint">{t('proposalValidateHelp')}</p>
+    </div>}
+    <div className={compact ? 'bookings-row-actions' : 'button-row'}>{actions.map(value => instantActions.includes(value)
+      ? <ActionButton key={value} action={() => value === 'valider-proposition'
+        ? validateReplanProposal(booking.id, proposal?.notification_id ? { notification_id: proposal.notification_id } : {})
+        : bookingAction(booking.id, value as BookingAction, {})}>
+        {t(value === 'annuler' ? 'auth:cancelBooking' : `actions.${value}`)}</ActionButton>
+      : <button key={value} type="button" className="text-button" onClick={() => setAction(action === value ? null : value as BookingAction)}>{t(`actions.${value}`)}</button>)}</div>
+    {action && actions.includes(action) && <ResourceForm key={action} title={t(`actions.${action}`)} note={t(action === 'replanifier' ? 'rescheduleHelp' : 'serverCheck')}
+      fields={fields} save={body => bookingAction(booking.id, action, body)} onSaved={() => setAction(null)} />}
+    {booking.statut === 'a_replanifier' && <Link to="/huileries">{t('findAlternative')}</Link>}
+    {booking.statut === 'a_replanifier' && (booking.agriculteur_id === user?.id || actions.includes('replanifier')) && <AlternativeRequest booking={booking.id} />}
+  </>
+}
+
+function BookingTableRows({ booking }: { booking: Booking }) {
+  const { t, i18n } = useTranslation(['workspace', 'auth'])
+  const language = i18n.resolvedLanguage ?? 'fr'
+  const note = booking.motif_decision
+    || (booking.statut === 'en_attente' && booking.expire_le
+      ? t('auth:holdDeadline', { date: date(booking.expire_le, language) })
+      : '')
+  return <>
+    <tr>
+      <td><span className={`badge status-${booking.statut}`}>{booking.statut_libelle}</span></td>
+      <td><span className="bookings-mill-name">{booking.huilerie_nom}</span></td>
+      <td>{t('auth:bookingNumber', { id: number(booking.id, language) })}</td>
+      <td>{booking.ligne_nom}</td>
+      <td className="bookings-slot-cell">
+        <span>{date(booking.debut_prevu, language)}</span>
+        <span className="bookings-slot-arrow" aria-hidden="true">→</span>
+        <span>{date(booking.fin_prevue, language)}</span>
+      </td>
+      <td>{t('auth:quantity', { amount: number(Number(booking.quantite_estimee_kg), language) })}</td>
+      <td className="bookings-note-cell">{note || '—'}</td>
+      <td className="bookings-table-actions">
+        <div className="bookings-action-cluster">
+          <HistoryPanel booking={booking.id} />
+          <BookingActions booking={booking} compact />
+        </div>
+      </td>
+    </tr>
+  </>
+}
+
+function BookingCard({ booking }: { booking: Booking }) {
+  const { t, i18n } = useTranslation(['workspace', 'auth'])
+  const language = i18n.resolvedLanguage ?? 'fr'
   return <article className={`booking-card status-border-${booking.statut}`}>
     <span className={`badge status-${booking.statut}`}>{booking.statut_libelle}</span><h2>{booking.huilerie_nom}</h2>
     <p>{t('auth:bookingNumber', { id: number(booking.id, language) })} · {booking.ligne_nom}</p>
@@ -93,34 +318,64 @@ function BookingCard({ booking }: { booking: Booking }) {
     <p>{t('auth:quantity', { amount: number(Number(booking.quantite_estimee_kg), language) })}</p>
     {booking.statut === 'en_attente' && booking.expire_le && <p>{t('auth:holdDeadline', { date: date(booking.expire_le, language) })}</p>}
     {booking.motif_decision && <p>{booking.motif_decision}</p>}
-    <div className="button-row">{actions.map(value => ['confirmer', 'annuler', 'demarrer'].includes(value)
-      ? <ActionButton key={value} action={() => bookingAction(booking.id, value as BookingAction, {})}>
-        {t(value === 'annuler' ? 'auth:cancelBooking' : `actions.${value}`)}</ActionButton>
-      : <button key={value} type="button" className="text-button" onClick={() => setAction(action === value ? null : value as BookingAction)}>{t(`actions.${value}`)}</button>)}</div>
-    {action && actions.includes(action) && <ResourceForm key={action} title={t(`actions.${action}`)} note={t(action === 'replanifier' ? 'rescheduleHelp' : 'serverCheck')}
-      fields={fields} save={body => bookingAction(booking.id, action, body)} onSaved={() => setAction(null)} />}
-    {booking.statut === 'a_replanifier' && <Link to="/huileries">{t('findAlternative')}</Link>}
-    {booking.statut === 'a_replanifier' && (booking.agriculteur_id === user?.id || actions.includes('replanifier')) && <AlternativeRequest booking={booking.id} />}
+    <BookingActions booking={booking} />
     <HistoryPanel booking={booking.id} />
   </article>
 }
 
 function HistoryPanel({ booking }: { booking: number }) {
-  const { t, i18n } = useTranslation('workspace')
+  const { t, i18n } = useTranslation(['workspace', 'common'])
+  const language = i18n.resolvedLanguage ?? 'fr'
   const [open, setOpen] = useState(false)
-  const [page, setPage] = useState(1)
-  const query = usePrivateQuery(['history', booking, page], signal => getHistory(booking, page, signal), open)
-  return <details className="history-panel" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{t('history')}</summary>{open && <QueryState query={query}>
-      <ol>{query.data?.results.map(item => <li key={item.id}>
-        <strong>{t(`statuses.${item.nouveau_statut}`)}</strong> · {date(item.created_at, i18n.resolvedLanguage ?? 'fr')}
-        {item.motif && <p>{item.motif}</p>}
-      </li>)}</ol><Pager data={query.data} page={page} setPage={setPage} />
-    </QueryState>}
-  </details>
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const query = usePrivateQuery(['history', booking], signal => getHistory(booking, signal), open)
+  useEffect(() => {
+    const node = dialogRef.current
+    if (!node) return
+    if (open) {
+      if (!node.open) node.showModal()
+    } else if (node.open) node.close()
+  }, [open])
+  const close = () => setOpen(false)
+  return <>
+    <button type="button" className="icon-button bookings-history-button" aria-label={t('history')}
+      onClick={() => setOpen(true)}>
+      <Icon name="clock" />
+    </button>
+    <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-history-dialog"
+      aria-labelledby={`history-title-${booking}`}
+      onClose={close}
+      onCancel={event => { event.preventDefault(); close() }}>
+      {open && <div className="agents-dialog-body mills-dialog-body bookings-history-body">
+        <div className="agents-dialog-head">
+          <div className="agents-dialog-title">
+            <span className="agents-dialog-badge" aria-hidden="true"><Icon name="clock" /></span>
+            <div>
+              <h2 id={`history-title-${booking}`}>{t('historyTitle')}</h2>
+              <p>{t('historyHelp', { id: number(booking, language) })}</p>
+            </div>
+          </div>
+          <button type="button" className="icon-button agents-dialog-close" aria-label={t('common:close')} onClick={close}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <QueryState query={query}>
+          {query.data?.results.length === 0
+            ? <p className="empty-state">{t('noHistory')}</p>
+            : <ol className="bookings-history-list">{query.data?.results.map(item => <li key={item.id}>
+                <div className="bookings-history-item">
+                  <span className={`badge status-${item.nouveau_statut}`}>{t(`statuses.${item.nouveau_statut}`)}</span>
+                  <time dateTime={item.created_at}>{date(item.created_at, language)}</time>
+                </div>
+                {item.motif && <p>{item.motif}</p>}
+              </li>)}</ol>}
+        </QueryState>
+      </div>}
+    </dialog>
+  </>
 }
 
-export function OperationsPage() { return <AccountGate><Operations /></AccountGate> }
+export function OperationsPage() { return <AccountGate staff><Operations /></AccountGate> }
 export function BookingDetailsPage() {
   const { id } = useParams()
   const { t } = useTranslation('auth')
@@ -134,19 +389,70 @@ export function BookingDetailsPage() {
     </>}</QueryState></main>
 }
 function Operations() {
-  const { t, i18n } = useTranslation('workspace')
+  const { t, i18n } = useTranslation(['workspace', 'auth'])
+  const language = i18n.resolvedLanguage ?? 'fr'
   const [page, setPage] = useState(1)
-  const query = usePrivateQuery(['operations', page], signal => getOperations(page, {}, signal))
-  return <main className="workspace-page"><WorkspaceNav /><h1>{t('operations')}</h1>
-    <p>{t('operationsHelp')}</p><QueryState query={query}>
-      {query.data?.results.length === 0 && <p>{t('noOperations')}</p>}
-      {query.data?.results.map(operation => <article className="management-card" key={operation.id}>
-        <h2>{t('operationBooking', { id: number(operation.reservation_id, i18n.resolvedLanguage ?? 'fr') })}</h2>
-        {operation.debut_reel && <p>{t('actualStart')}: {date(operation.debut_reel, i18n.resolvedLanguage ?? 'fr')}</p>}
-        <p>{operation.fin_reelle ? `${t('actualEnd')}: ${date(operation.fin_reelle, i18n.resolvedLanguage ?? 'fr')}` : t('ongoing')}</p>
-        {operation.quantite_reelle_kg != null && <p>{t('auth:quantity', { amount: number(Number(operation.quantite_reelle_kg), i18n.resolvedLanguage ?? 'fr') })}</p>}
-        {operation.observation && <p>{operation.observation}</p>}
-      </article>)}<Pager data={query.data} page={page} setPage={setPage} />
-    </QueryState>
+  const query = usePrivateQuery(['operations', page], signal => getOperations(page, {}, signal, 5))
+  return <main className="workspace-page operations-workspace">
+    <header className="operations-toolbar">
+      <div className="operations-toolbar-copy">
+        <span className="operations-toolbar-icon" aria-hidden="true"><Icon name="oil" /></span>
+        <div>
+          <h1>{t('operations')}</h1>
+          <p className="dashboard-intro">{t('operationsHelp')}</p>
+        </div>
+      </div>
+    </header>
+    <section className="operations-panel">
+      <div className="operations-panel-body">
+        <QueryState query={query}>
+          {query.data?.results.length === 0
+            ? <p className="empty-state">{t('noOperations')}</p>
+            : <div className="operations-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('bookingRef')}</th>
+                      <th scope="col">{t('actualStart')}</th>
+                      <th scope="col">{t('actualEnd')}</th>
+                      <th scope="col">{t('bookingQuantity')}</th>
+                      <th scope="col">{t('observation')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {query.data?.results.map(operation => (
+                      <tr key={operation.id}>
+                        <td>
+                          <Link className="operations-booking-link" to={`/reservations/${operation.reservation_id}`}>
+                            {t('auth:bookingNumber', { id: number(operation.reservation_id, language) })}
+                          </Link>
+                        </td>
+                        <td>{operation.debut_reel ? date(operation.debut_reel, language) : '—'}</td>
+                        <td>
+                          {operation.fin_reelle
+                            ? date(operation.fin_reelle, language)
+                            : <span className="operations-ongoing">{t('ongoing')}</span>}
+                        </td>
+                        <td>
+                          {operation.quantite_reelle_kg != null
+                            ? t('auth:quantity', { amount: number(Number(operation.quantite_reelle_kg), language) })
+                            : '—'}
+                        </td>
+                        <td className="operations-note-cell">{operation.observation || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>}
+        </QueryState>
+      </div>
+      <div className="operations-pagination">
+        <p className="operations-pagination-count">
+          {t('total', { amount: number(query.data?.count ?? 0, language) })}
+        </p>
+        <Pager data={query.data ?? { count: 0, next: null, previous: null, results: [] }}
+          page={page} setPage={setPage} busy={query.isFetching} always />
+      </div>
+    </section>
   </main>
 }

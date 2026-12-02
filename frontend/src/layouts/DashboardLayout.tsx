@@ -20,35 +20,42 @@ export default function DashboardLayout() {
   const role = dashboardRole(user)
   if (role === 'agriculteur') return <Outlet />
 
-  const owner = role === 'proprietaire' || role === 'admin'
   const name = displayName(user)
-
-  const groups: { title: string; items: NavItem[] }[] = [
+  const overview: NavItem[] = [
     {
-      title: t('navGroupOverview'),
-      items: [
-        { to: dashboardPath(user), label: t('overview'), icon: 'home', end: true },
-        { to: '/huileries', label: t('workspace:findMill'), icon: 'pin' },
-      ],
+      to: dashboardPath(user),
+      label: role === 'admin' ? t('workspace:administration') : t('overview'),
+      icon: role === 'admin' ? 'settings' : 'home',
+      end: true,
     },
-    {
-      title: t('navGroupOperations'),
-      items: [
+  ]
+  const operations: NavItem[] = role === 'admin'
+    ? [{ to: '/reservations', label: t('receivedBookings'), icon: 'clock' }]
+    : [
         { to: '/planning', label: t('workspace:planning'), icon: 'calendar' },
-        { to: '/reservations', label: owner ? t('receivedBookings') : t('auth:bookings'), icon: 'clock' },
+        { to: '/reservations', label: role === 'proprietaire' ? t('receivedBookings') : t('millBookings'), icon: 'clock' },
         { to: '/operations', label: t('workspace:operations'), icon: 'oil' },
-      ],
-    },
-    {
-      title: t('navGroupMills'),
-      items: [
-        { to: '/gestion', label: owner ? t('workspace:manageMills') : t('assignedMills'), icon: 'mill' },
-      ],
-    },
-    {
-      title: t('navGroupAccount'),
-      items: [{ to: '/profil', label: t('auth:profile'), icon: 'users' }],
-    },
+      ]
+  const mills: NavItem[] = [
+    { to: '/gestion', label: role === 'agent' ? t('assignedMills') : t('workspace:manageMills'), icon: 'mill' },
+  ]
+  const account: NavItem[] = [
+    ...(role === 'proprietaire'
+      ? [{ to: '/agents', label: t('workspace:agentsNav'), icon: 'users' as const }]
+      : []),
+    ...(role === 'admin'
+      ? [
+          { to: '/utilisateurs', label: t('workspace:users'), icon: 'users' as const, end: true },
+          { to: '/utilisateurs/archives', label: t('workspace:usersArchiveNav'), icon: 'archive' as const },
+        ]
+      : []),
+    { to: '/profil', label: t('auth:profile'), icon: 'user' },
+  ]
+  const groups: { title: string; items: NavItem[] }[] = [
+    { title: t('navGroupOverview'), items: overview },
+    { title: t('navGroupOperations'), items: operations },
+    { title: t('navGroupMills'), items: mills },
+    { title: t('navGroupAccount'), items: account },
   ]
 
   let lastGroup = ''
@@ -82,7 +89,8 @@ export default function DashboardLayout() {
           </div>
         }))}
       </nav>
-      <div className="sidebar-account">
+      <div className="sidebar-footer">
+        <div className="sidebar-ornament" aria-hidden="true"><Icon name="leaf" /></div>
         <AccountNavigation variant="sidebar" />
       </div>
     </aside>
@@ -92,10 +100,6 @@ export default function DashboardLayout() {
         <button type="button" ref={toggle} className="dashboard-toggle" aria-expanded={open}
           aria-controls="dashboard-sidebar" aria-label={t('landing:menu')}
           onClick={() => setOpen(!open)}><Icon name="menu" /></button>
-        <div className="dashboard-header-copy">
-          <span className="dashboard-breadcrumb">{t(`workspace:roles.${role}`)}</span>
-          <p>{t('yourSpace')}</p>
-        </div>
         <NotificationsMenu className="header-notifications-menu" />
         <LanguagePicker />
       </header>

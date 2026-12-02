@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getSession, signOut } from './api'
 import { dashboardPath } from './features/auth/access'
+import { Icon } from './Visuals'
 import type { Session, UserProfile } from './types'
 
 interface AuthContextValue {
@@ -30,7 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getSession(signal),
     refetchOnWindowFocus: true })
   const user = session.error ? null : session.data?.user ?? null
-  const refresh = useCallback(() => { void client.invalidateQueries({ queryKey: ['session'] }) }, [client])
+  const refresh = useCallback(() => {
+    void client.invalidateQueries({ queryKey: ['session'] })
+  }, [client])
   useEffect(() => {
     if (!session.isPending && !user) {
       void client.cancelQueries({ predicate: query => ['bookings', 'private'].includes(String(query.queryKey[0])) })
@@ -73,7 +76,10 @@ export function AccountNavigation({ variant = 'header' }: { variant?: 'header' |
   return <nav className={`account-nav account-nav-${variant}`} aria-label={t('account')}>
     {user ? (
       variant === 'sidebar'
-        ? <button type="button" className="text-button logout-button" disabled={busy} onClick={() => void logout()}>{t('logout')}</button>
+        ? <button type="button" className="logout-button" disabled={busy} onClick={() => void logout()}>
+            <Icon name="logout" />
+            <span>{t('logout')}</span>
+          </button>
         : <>
             <Link to={dashboardPath(user)}>{t('workspace:dashboard')}</Link>
             <Link to="/reservations">{t('bookings')}</Link>
@@ -82,8 +88,14 @@ export function AccountNavigation({ variant = 'header' }: { variant?: 'header' |
           </>
     ) : (
       <>
-        <Link to="/connexion" className="text-button" aria-disabled={pending}>{t('login')}</Link>
-        <Link to="/inscription" className="text-button" aria-disabled={pending}>{t('register')}</Link>
+        <Link to="/connexion" className="auth-nav-button auth-nav-login" aria-disabled={pending}>
+          <Icon name="lock" />
+          <span>{t('login')}</span>
+        </Link>
+        <Link to="/inscription" className="auth-nav-button auth-nav-register" aria-disabled={pending}>
+          <Icon name="userPlus" />
+          <span>{t('register')}</span>
+        </Link>
       </>
     )}
     {(error || logoutError) && <span role="alert" className="error">{error || logoutError}</span>}

@@ -24,23 +24,35 @@ export interface Recommendations {
 export interface UserProfile {
   id: number; username: string; email: string; first_name: string; last_name: string; phone_number: string
   role: 'agriculteur' | 'proprietaire' | 'agent' | 'admin'; preferred_language: 'fr' | 'ar' | 'en'
+  is_active?: boolean
   is_administrator?: boolean
   can_access_admin?: boolean
 }
 export interface Session { user: UserProfile | null; csrfToken: string }
+export interface ReplanProposal {
+  notification_id?: number; huilerie_id?: number; huilerie_nom?: string; ligne_id?: number
+  quantite_kg?: string; debut_prevu?: string; fin_prevue?: string; duree_minutes?: number; source?: string
+}
 export interface Booking {
   id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string; ligne_id: number; ligne_nom: string
   quantite_estimee_kg: string; debut_prevu: string; fin_prevue: string; statut: string; statut_libelle: string
   expire_le: string | null; motif_decision: string
   actions_autorisees?: BookingAction[]
+  proposition_replanification?: ReplanProposal | null
 }
 export interface BookingPage { count: number; next: string | null; previous: string | null; results: Booking[] }
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[] }
-export type BookingAction = 'confirmer' | 'refuser' | 'annuler' | 'a-replanifier' | 'replanifier' | 'demarrer' | 'terminer'
+export type BookingAction = 'confirmer' | 'refuser' | 'annuler' | 'a-replanifier' | 'replanifier'
+  | 'demarrer' | 'terminer' | 'retard' | 'absent' | 'valider-proposition'
+export interface WaitlistEntry {
+  id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string; ligne_id: number; ligne_nom: string
+  quantite_estimee_kg: string; jour: string; debut_souhaite: string; statut: string; statut_libelle: string
+  reservation_id: number | null; motif: string; created_at: string
+}
 export interface ManagedMill {
   id: number; proprietaire_id: number; nom: string; adresse: string; gouvernorat: string; telephone: string
   statut: 'brouillon' | 'active' | 'suspendue' | 'archivee'; archivee_le: string | null
-  longitude: number | null; latitude: number | null
+  longitude: number | null; latitude: number | null; photo_url?: string | null
   permissions: { gerer: boolean; operer: boolean; signaler_panne: boolean; gerer_membres: boolean }
 }
 export interface Line { id: number; huilerie_id: number; nom: string; capacite_kg_h: number; tampon_minutes: number; active: boolean }
@@ -48,6 +60,10 @@ export interface Opening { id: number; huilerie_id: number; debut: string; fin: 
 export interface Incident { id: number; ligne_id: number; debut: string; fin: string; fin_effective: string;
   nature: 'panne' | 'maintenance' | 'autre'; motif: string; annulee: boolean; resolue_le: string | null; resolution: string }
 export interface Member { id: number; utilisateur_id: number; utilisateur_nom: string; role_local: 'agent' | 'gestionnaire'; active: boolean; peut_signaler_panne: boolean }
+export interface AssignableAgent { id: number; username: string; deja_habilite: boolean }
+export interface AgentAccount {
+  id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string
+}
 export interface Provenance { reservations_non_verifiees: number; operations_non_verifiees: number; reservations_fictives_exclues: number }
 export interface Statistics { reservations: number; par_statut: Record<string, number>; huileries_actives_accessibles: number;
   operations_terminees: number; quantite_traitee_kg: string | number; provenance?: Provenance }

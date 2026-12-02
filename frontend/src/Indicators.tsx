@@ -55,10 +55,7 @@ export function IndicatorsPanel({ hideWhenEmpty = false, allowDemo = true, headi
           ['downtime', data.pannes.accessible ? data.pannes.minutes_indisponibles : null],
         ].map(([label, value]) => <div className="statistic-card" key={String(label)}><dt>{t(String(label))}</dt><dd>{format(value as number | null)}</dd></div>)}
       </dl>
-      <p className="field-hint">{t('completionScope')}</p><p className="field-hint">{t('occupancyHelp')}</p>
-      {data.occupation.accessible && <p>{t('capacity', { reserved: format(data.occupation.minutes_reservees), available: format(data.occupation.minutes_disponibles) })}</p>}
       {!data.occupation.accessible && <p>{t('managementOnly')}</p>}
-      <p className="field-hint">{t('downtimeHelp')}</p>
     </>}</QueryState>
   </section>
 }

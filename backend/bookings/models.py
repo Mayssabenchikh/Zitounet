@@ -32,6 +32,8 @@ class Reservation(models.Model):
         ANNULEE = "annulee", _("Annulée")
         EXPIREE = "expiree", _("Expirée")
         A_REPLANIFIER = "a_replanifier", _("À replanifier")
+        EN_RETARD = "en_retard", _("En retard")
+        ABSENT = "absent", _("Absent")
         EN_COURS = "en_cours", _("En cours")
         TERMINEE = "terminee", _("Terminée")
 
@@ -102,6 +104,7 @@ class Reservation(models.Model):
                     statut__in=[
                         "en_attente",
                         "confirmee",
+                        "en_retard",
                         "en_cours",
                         "terminee",
                     ]
@@ -114,6 +117,52 @@ class Reservation(models.Model):
             f"Réservation #{self.pk} - "
             f"{self.agriculteur.username}"
         )
+
+
+class ListeAttente(models.Model):
+    """File FIFO par ligne et jour civil (fuseau local) pour créneaux libérés."""
+
+    class Statut(models.TextChoices):
+        EN_ATTENTE = "en_attente", _("En file")
+        PROPOSEE = "proposee", _("Créneau proposé")
+        PROMUE = "promue", _("Réservation créée")
+        EXPIREE = "expiree", _("Expirée")
+        ANNULEE = "annulee", _("Annulée")
+
+    agriculteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="listes_attente",
+    )
+    ligne = models.ForeignKey(
+        "mills.LigneTrituration", on_delete=models.PROTECT, related_name="listes_attente",
+    )
+    quantite_estimee_kg = models.DecimalField(max_digits=10, decimal_places=2)
+    jour = models.DateField()
+    debut_souhaite = models.DateTimeField()
+    statut = models.CharField(max_length=20, choices=Statut.choices, default=Statut.EN_ATTENTE)
+    reservation = models.ForeignKey(
+        Reservation, null=True, blank=True, on_delete=models.PROTECT, related_name="entrees_liste_attente",
+    )
+    motif = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantite_estimee_kg__gt=0),
+                name="liste_attente_quantity_positive",
+            ),
+            models.UniqueConstraint(
+                fields=["ligne", "agriculteur", "jour"],
+                condition=Q(statut__in=["en_attente", "proposee"]),
+                name="liste_attente_unique_active_ligne_jour",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Liste d'attente #{self.pk} — ligne {self.ligne_id}"
+
 
 class HistoriqueReservation(models.Model):
 
@@ -253,6 +302,10 @@ class NotificationReservation(models.Model):
         REPLANIFIEE = "replanifiee", _("Nouvel horaire demandé")
         PANNE = "panne", _("Panne affectant la réservation")
         ALTERNATIVE = "alternative", _("Autre huilerie proposée")
+        PROPOSITION_REPLANIFICATION = "proposition_replanification", _("Proposition de replanification")
+        LISTE_ATTENTE = "liste_attente", _("Créneau libéré depuis la liste d'attente")
+        EN_RETARD = "en_retard", _("Agriculteur en retard")
+        ABSENT = "absent", _("Agriculteur absent")
 
     cle_evenement = models.CharField(max_length=100, null=True, blank=True)
     proposition = models.JSONField(default=dict, blank=True)
@@ -293,5 +346,13 @@ class NotificationReservation(models.Model):
             self.Code.REPLANIFIEE: _("Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."),
             self.Code.PANNE: _("Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."),
             self.Code.ALTERNATIVE: _("Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."),
+            self.Code.PROPOSITION_REPLANIFICATION: _(
+                "Une proposition de replanification est prête pour la réservation #%(id)s ; validez-la avant d'informer l'agriculteur."
+            ),
+            self.Code.LISTE_ATTENTE: _(
+                "Un créneau libéré vous est proposé pour la réservation #%(id)s depuis la liste d'attente."
+            ),
+            self.Code.EN_RETARD: _("L'agriculteur est en retard pour la réservation #%(id)s."),
+            self.Code.ABSENT: _("L'agriculteur est absent pour la réservation #%(id)s ; le créneau est libéré."),
         }
         return templates[self.code] % {"id": self.reservation_id}

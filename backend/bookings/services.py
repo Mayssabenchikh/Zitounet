@@ -26,7 +26,7 @@ from .notifications import notifier_creation, notifier_replanification, notifier
 from predictions.estimation import contexte_estimation, estimer_duree
 
 
-BLOQUANTS = ("en_attente", "confirmee", "en_cours", "terminee")
+BLOQUANTS = ("en_attente", "confirmee", "en_retard", "en_cours", "terminee")
 
 
 def _quantity(value):
@@ -103,7 +103,7 @@ def _history(booking, actor, *, old_status="", old_start=None, old_end=None, old
     )
 
 
-def _change(booking, status, actor, reason="", *, indisponibilite=None, **fields):
+def _change(booking, status, actor, reason="", *, indisponibilite=None, notify=True, **fields):
     before = dict(old_status=booking.statut, old_start=booking.debut_prevu,
                   old_end=booking.fin_prevue, old_line=booking.ligne_id)
     booking.statut = status
@@ -112,6 +112,8 @@ def _change(booking, status, actor, reason="", *, indisponibilite=None, **fields
         setattr(booking, name, value)
     booking.save()
     history = _history(booking, actor, reason=reason, **before)
+    if not notify:
+        return booking
     if status == Reservation.Statut.A_REPLANIFIER:
         notifier_replanification(booking, reason, indisponibilite, cle_evenement=f"historique:{history.pk}")
     else:
@@ -306,11 +308,13 @@ def _locked_booking(booking_id, target_line_id=None):
 
 TRANSITIONS = {
     "confirm": ({"en_attente"}, "confirmee"),
-    "refuse": ({"en_attente", "confirmee", "a_replanifier"}, "refusee"),
-    "cancel": ({"en_attente", "confirmee", "a_replanifier"}, "annulee"),
-    "reschedule": ({"en_attente", "confirmee", "a_replanifier"}, "en_attente"),
-    "needs_reschedule": ({"en_attente", "confirmee"}, "a_replanifier"),
-    "start": ({"confirmee"}, "en_cours"),
+    "refuse": ({"en_attente", "confirmee", "a_replanifier", "en_retard"}, "refusee"),
+    "cancel": ({"en_attente", "confirmee", "a_replanifier", "en_retard"}, "annulee"),
+    "reschedule": ({"en_attente", "confirmee", "a_replanifier", "en_retard"}, "en_attente"),
+    "needs_reschedule": ({"en_attente", "confirmee", "en_retard"}, "a_replanifier"),
+    "mark_late": ({"confirmee"}, "en_retard"),
+    "mark_absent": ({"confirmee", "en_retard"}, "absent"),
+    "start": ({"confirmee", "en_retard"}, "en_cours"),
     "finish": ({"en_cours"}, "terminee"),
 }
 
@@ -322,6 +326,7 @@ def _transition(*, reservation_id, auteur, action, motif="", debut_prevu=None,
     if ligne_id is not None:
         ligne_id = _identifier(ligne_id)
     reason = _reason(motif, required=action in {"refuse", "needs_reschedule"})
+    freed_slot = None
     with _integrity_guard(), transaction.atomic():
         with _locked_booking(reservation_id, ligne_id) as (booking, lines):
             source = lines[booking.ligne_id]
@@ -329,7 +334,7 @@ def _transition(*, reservation_id, auteur, action, motif="", debut_prevu=None,
             permitted = _manager(actor, source.huilerie)
             if action in {"cancel", "reschedule"}:
                 permitted = permitted or own
-            elif action in {"start", "finish"}:
+            elif action in {"start", "finish", "mark_late", "mark_absent"}:
                 permitted = _operator(actor, source.huilerie)
             if not permitted:
                 _error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
@@ -394,10 +399,16 @@ def _transition(*, reservation_id, auteur, action, motif="", debut_prevu=None,
                     operation.save()
                 if action not in {"confirm", "reschedule"}:
                     fields["expire_le"] = None
+                if action in {"cancel", "refuse", "mark_absent"}:
+                    freed_slot = (booking.debut_prevu, booking.fin_prevue, booking.ligne_id)
                 _change(booking, target_status, actor, reason, **fields)
     # L'expiration est validée avant de signaler l'échec de l'action demandée.
     if expired:
         _error("booking_expired", _("Cette demande de réservation a expiré."))
+    if freed_slot is not None:
+        from .waitlist import liberer_et_promouvoir
+        start, end, _line_id = freed_slot
+        liberer_et_promouvoir(booking, slot_start=start, slot_end=end)
     return booking
 
 
@@ -420,6 +431,14 @@ def signaler_replanification(*, reservation_id, auteur, motif):
 def replanifier_reservation(*, reservation_id, auteur, debut_prevu, ligne_id=None, motif=""):
     return _transition(reservation_id=reservation_id, auteur=auteur, action="reschedule",
                        debut_prevu=debut_prevu, ligne_id=ligne_id, motif=motif)
+
+
+def signaler_retard(*, reservation_id, auteur, motif=""):
+    return _transition(reservation_id=reservation_id, auteur=auteur, action="mark_late", motif=motif)
+
+
+def signaler_absence(*, reservation_id, auteur, motif=""):
+    return _transition(reservation_id=reservation_id, auteur=auteur, action="mark_absent", motif=motif)
 
 
 def demarrer_trituration(*, reservation_id, auteur):

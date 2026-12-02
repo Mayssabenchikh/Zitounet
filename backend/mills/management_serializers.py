@@ -1,3 +1,5 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 from core.serializers import InputSerializer, StrictInputMixin
@@ -22,7 +24,7 @@ class ManagedMillSerializer(HuilerieCarteSerializer):
     class Meta:
         model = Huilerie
         fields = ["id", "proprietaire_id", "nom", "adresse", "gouvernorat", "telephone", "statut",
-                  "archivee_le", "longitude", "latitude", "created_at", "permissions"]
+                  "archivee_le", "longitude", "latitude", "created_at", "permissions", "photo_url"]
         read_only_fields = fields
 
 
@@ -44,6 +46,10 @@ class MillCreateSerializer(MillInputSerializer):
 
     class Meta(MillInputSerializer.Meta):
         fields = [*MillInputSerializer.Meta.fields, "proprietaire_id"]
+
+
+class MillPhotoInputSerializer(InputSerializer):
+    photo = serializers.ImageField()
 
 
 class LineSerializer(serializers.ModelSerializer):
@@ -110,16 +116,69 @@ class IncidentInputSerializer(InputSerializer):
 
 class MemberSerializer(serializers.ModelSerializer):
     utilisateur_nom = serializers.CharField(source="utilisateur.username", read_only=True)
+
     class Meta:
         model = HuilerieMembre
         fields = ["id", "utilisateur_id", "utilisateur_nom", "role_local", "active", "peut_signaler_panne"]
         read_only_fields = fields
 
 
+class AssignableAgentSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    username = serializers.CharField(read_only=True)
+    deja_habilite = serializers.BooleanField(read_only=True)
+
+
 class MemberInputSerializer(InputSerializer):
     utilisateur_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
     role_local = serializers.ChoiceField(choices=HuilerieMembre.RoleLocal.choices)
     peut_signaler_panne = serializers.BooleanField(default=False)
+
+
+class CreateMillAgentSerializer(InputSerializer):
+    username = serializers.CharField(max_length=150, validators=get_user_model()._meta.get_field("username").validators)
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+    first_name = serializers.CharField(max_length=150, allow_blank=True, required=False, default="")
+    last_name = serializers.CharField(max_length=150, allow_blank=True, required=False, default="")
+    phone_number = serializers.CharField(max_length=20, allow_blank=True, required=False, default="")
+
+    def validate(self, attrs):
+        validate_password(attrs["password"], get_user_model()(
+            username=attrs["username"], email=attrs["email"],
+            first_name=attrs.get("first_name", ""), last_name=attrs.get("last_name", ""),
+        ))
+        return attrs
+
+
+class UpdateMillAgentSerializer(InputSerializer):
+    username = serializers.CharField(
+        max_length=150, required=False,
+        validators=get_user_model()._meta.get_field("username").validators,
+    )
+    email = serializers.EmailField(max_length=254, required=False)
+    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128, required=False, allow_blank=True)
+    first_name = serializers.CharField(max_length=150, allow_blank=True, required=False)
+    last_name = serializers.CharField(max_length=150, allow_blank=True, required=False)
+    phone_number = serializers.CharField(max_length=20, allow_blank=True, required=False)
+
+    def validate(self, attrs):
+        password = attrs.get("password")
+        if password:
+            validate_password(password, get_user_model()(
+                username=attrs.get("username", ""), email=attrs.get("email", ""),
+                first_name=attrs.get("first_name", ""), last_name=attrs.get("last_name", ""),
+            ))
+        elif "password" in attrs:
+            attrs.pop("password")
+        return attrs
+
+
+class CreatedAgentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = ["id", "username", "email", "first_name", "last_name", "phone_number", "role"]
+        read_only_fields = fields
 
 
 class OwnerInputSerializer(InputSerializer):

@@ -40,6 +40,10 @@ function mockApi(user: UserProfile | null = owner, handler?: Handler) {
     if (url.startsWith('/api/gestion/huileries/1/lignes/')) return response(page([line]))
     if (url.startsWith('/api/gestion/huileries/1/horaires/')) return response(empty)
     if (url.startsWith('/api/gestion/huileries/1/membres/')) return response(empty)
+    if (url.startsWith('/api/gestion/huileries/1/agents-disponibles/')) {
+      return response({ count: 1, results: [{ id: 12, username: 'agent.test', deja_habilite: true }] })
+    }
+    if (url.startsWith('/api/gestion/agents/')) return response(empty)
     if (url.startsWith('/api/gestion/lignes/4/incidents/')) return response(empty)
     if (url.startsWith('/api/reservations/?')) return response(page([booking]))
     if (url === '/api/statistiques/') return response(stats)
@@ -47,6 +51,9 @@ function mockApi(user: UserProfile | null = owner, handler?: Handler) {
     if (url === '/api/predictions/etat/') return response(predictionStatus)
     if (url.startsWith('/api/notifications/')) return response(empty)
     if (url.startsWith('/api/auth/utilisateurs/')) return response(page([owner]))
+    if (/^\/api\/huileries\/\d+\/$/.test(url)) {
+      return response({ ...mill, capacite_totale_kg_h: 1000, nombre_lignes_actives: 1, distance_km: null })
+    }
     if (url.startsWith('/api/huileries/?')) return response(page([{ ...mill, capacite_totale_kg_h: 1000, nombre_lignes_actives: 1, distance_km: null }]))
     throw new Error(`Unexpected test URL: ${url}`)
   })
@@ -99,10 +106,41 @@ describe('Gestion et habilitations locales', () => {
     await user.type(within(form).getByLabelText('Adresse'), 'Adresse fictive')
     await user.type(within(form).getByLabelText('Gouvernorat'), 'Sfax')
     await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
-    await screen.findByRole('heading', { name: 'Fiche de l’huilerie' })
+    expect(await screen.findByRole('form', { name: 'Fiche de l’huilerie' })).toBeVisible()
     const options = calls(fetcher, '/api/gestion/huileries/')[0][1]!
     expect(JSON.parse(options.body as string)).toEqual({ nom: '[TEST] Nouvelle', adresse: 'Adresse fictive', gouvernorat: 'Sfax', telephone: '' })
     expect(options.headers).toMatchObject({ 'X-CSRFToken': 'test-csrf' })
+  })
+
+  it('liste les huileries avec pagination fixe', async () => {
+    const fetcher = mockApi()
+    show('/gestion')
+    expect(await screen.findByRole('heading', { name: '[TEST] Huilerie de Sfax' })).toBeVisible()
+    const link = screen.getByRole('link', { name: 'Consulter [TEST] Huilerie de Sfax' })
+    expect(link).toHaveAttribute('href', '/gestion/1')
+    expect(screen.queryByRole('link', { name: 'Fiche de l’huilerie' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Lignes de trituration' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Gestion des huileries' })).toBeVisible()
+    expect(screen.getByText('Total : 1')).toBeVisible()
+    await waitFor(() => expect(calls(fetcher, '/api/gestion/huileries/?page=1')).toHaveLength(1))
+  })
+
+  it('envoie la photo d’huilerie en multipart depuis la fiche', async () => {
+    const user = userEvent.setup()
+    const fetcher = mockApi(owner, (url, options) => {
+      if (url === '/api/gestion/huileries/1/photo/' && options?.method === 'POST') {
+        expect(options.body).toBeInstanceOf(FormData)
+        expect((options.body as FormData).get('photo')).toBeInstanceOf(File)
+        return response({ ...mill, photo_url: '/media/huileries/test.jpg' })
+      }
+      return undefined
+    })
+    show('/gestion/1')
+    const input = await screen.findByLabelText('Ajouter une photo')
+    const file = new File([new Uint8Array([1, 2, 3])], 'huilerie.jpg', { type: 'image/jpeg' })
+    await user.upload(input, file)
+    await waitFor(() => expect(calls(fetcher, '/api/gestion/huileries/1/photo/')).toHaveLength(1))
+    expect(calls(fetcher, '/api/gestion/huileries/1/photo/')[0][1]!.headers).toMatchObject({ 'X-CSRFToken': 'test-csrf' })
   })
 
   it('désactive une ligne via PATCH et affiche le résultat après réponse serveur', async () => {
@@ -115,7 +153,7 @@ describe('Gestion et habilitations locales', () => {
     show('/gestion/1')
     await user.click(await screen.findByRole('button', { name: 'Lignes de trituration' }))
     await user.click(await screen.findByRole('button', { name: 'Modifier la ligne' }))
-    const form = screen.getByRole('form', { name: 'Modifier la ligne' })
+    const form = await screen.findByRole('form', { name: 'Modifier la ligne' })
     await user.click(within(form).getByLabelText('Actif'))
     await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText(/Inactif/)).toBeVisible()
@@ -135,12 +173,11 @@ describe('Gestion et habilitations locales', () => {
     })
     show('/gestion/1')
     await user.click(await screen.findByRole('button', { name: 'Lignes de trituration' }))
-    await screen.findByRole('heading', { name: line.nom })
+    expect(await screen.findByText(line.nom)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Ajouter une ligne' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Équipe et habilitations' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Pannes et indisponibilités' }))
-    await user.click(await screen.findByRole('button', { name: 'Déclarer une indisponibilité' }))
-    const form = screen.getByRole('form', { name: 'Déclarer une indisponibilité' })
+    await user.click(screen.getByRole('button', { name: 'Marquer une panne' }))
+    const form = await screen.findByRole('form', { name: 'Déclarer une indisponibilité' })
     expect(within(within(form).getByLabelText('Nature de l’incident')).getAllByRole('option')).toHaveLength(1)
     await user.type(within(form).getByLabelText('Motif'), 'Panne fictive')
     await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
@@ -153,7 +190,8 @@ describe('Gestion et habilitations locales', () => {
     mockApi({ ...owner, role: 'agent' }, (url) => url === '/api/gestion/huileries/1/'
       ? response({ ...mill, permissions: { ...mill.permissions, gerer_membres: false } }) : undefined)
     show('/gestion/1')
-    expect(await screen.findByRole('button', { name: 'Modifier l’huilerie' })).toBeVisible()
+    expect(await screen.findByRole('form', { name: 'Fiche de l’huilerie' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Archiver cette huilerie' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Lignes de trituration' }))
     expect(await screen.findByRole('button', { name: 'Ajouter une ligne' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Équipe et habilitations' })).not.toBeInTheDocument()
@@ -171,7 +209,7 @@ describe('Gestion et habilitations locales', () => {
     show('/gestion/1')
     await user.click(await screen.findByRole('button', { name: 'Horaires et fermetures' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter un horaire' }))
-    const form = screen.getByRole('form', { name: 'Ajouter un horaire' })
+    const form = await screen.findByRole('form', { name: 'Ajouter un horaire' })
     await user.selectOptions(within(form).getByLabelText('Statut'), 'fermee')
     await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Un motif est obligatoire.')
@@ -189,24 +227,116 @@ describe('Gestion et habilitations locales', () => {
     const fetcher = mockApi(owner, (url) => {
       if (url === '/api/gestion/huileries/1/membres/12/retirer/') { active = false; return response({ active }) }
       if (url.startsWith('/api/gestion/huileries/1/membres/?')) return response(page([{ id: 2, utilisateur_id: 12,
-        utilisateur_nom: '[TEST] Agent', role_local: 'agent', active, peut_signaler_panne: false }]))
+        utilisateur_nom: 'agent.test', role_local: 'agent', active, peut_signaler_panne: false }]))
+      if (url.startsWith('/api/gestion/huileries/1/agents-disponibles/')) {
+        return response({ count: 1, results: [{ id: 12, username: 'agent.test', deja_habilite: true }] })
+      }
       return undefined
     })
     show('/gestion/1')
     await user.click(await screen.findByRole('button', { name: 'Équipe et habilitations' }))
+    expect(screen.queryByRole('link', { name: 'Créer un compte agent dans le menu Utilisateurs' })).not.toBeInTheDocument()
+    expect(await screen.findByText('agent.test')).toBeVisible()
     await user.click(await screen.findByRole('button', { name: 'Retirer l’habilitation' }))
-    expect(await screen.findByText(/Inactif/)).toBeVisible()
-    fireEvent.change(screen.getByLabelText('Identifiant du compte'), { target: { value: '456' } })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Langue' }), 'ar')
-    expect(await screen.findByRole('heading', { name: 'إسناد صلاحية أو تعديلها' })).toBeVisible()
+    expect(await screen.findByText('Aucun agent lié pour le moment.')).toBeVisible()
+    await user.click(await screen.findByRole('button', { name: 'Rattacher un agent existant' }))
+    const attachFr = await screen.findByRole('form', { name: 'Rattacher un agent existant' })
+    expect(within(attachFr).getByLabelText('Nom d’utilisateur de l’agent')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Rattacher un agent existant' })).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Langue' }))
+    await user.click(screen.getByRole('option', { name: /العربية/ }))
+    await user.click(await screen.findByRole('button', { name: 'ربط عون موجود' }))
+    const attachAr = await screen.findByRole('form', { name: 'ربط عون موجود' })
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
-    expect(screen.getByLabelText('معرّف الحساب')).toHaveAttribute('dir', 'ltr')
-    expect(screen.getByLabelText('معرّف الحساب')).toHaveValue(456)
+    expect(within(attachAr).getByLabelText('اسم مستخدم العون')).toBeVisible()
     await waitFor(() => expect(fetcher.mock.calls.some(([url, options]) => url.includes('/membres/?')
       && (options?.headers as Record<string, string>)['Accept-Language'] === 'ar')).toBe(true))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'اللغة' }), 'en')
-    expect(await screen.findByRole('heading', { name: 'Grant or update membership' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'إغلاق' }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'ربط عون موجود' })).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'اللغة' }))
+    await user.click(screen.getByRole('option', { name: /English/ }))
+    await user.click(await screen.findByRole('button', { name: 'Link an existing agent' }))
+    expect(await screen.findByRole('form', { name: 'Link an existing agent' })).toBeVisible()
     expect(document.documentElement).toHaveAttribute('dir', 'ltr')
+  })
+
+  it('crée un compte agent depuis le tableau /agents via popup', async () => {
+    const user = userEvent.setup()
+    const fetcher = mockApi(owner, (url, options) => {
+      if (url === '/api/gestion/agents/' && options?.method === 'POST') {
+        return response({ id: 99, username: 'nouvel.agent', email: 'agent@example.test', first_name: '',
+          last_name: '', phone_number: '', role: 'agent' }, 201)
+      }
+      if (url.startsWith('/api/gestion/agents/?')) {
+        return response(page([{ id: 12, username: 'agent.test', email: 'a@example.test', first_name: 'Aziz',
+          last_name: 'Ben', phone_number: '', role: 'agent' }]))
+      }
+      return undefined
+    })
+    show('/agents')
+    expect(await screen.findByRole('heading', { name: 'Comptes agents' })).toBeVisible()
+    expect(await screen.findByRole('table')).toBeVisible()
+    expect(screen.getByRole('cell', { name: 'agent.test' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Ajouter un agent' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument()
+    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur'), { target: { value: 'nouvel.agent' } })
+    fireEvent.change(within(dialog).getByLabelText('Adresse email'), { target: { value: 'agent@example.test' } })
+    fireEvent.change(within(dialog).getByLabelText('Mot de passe'), { target: { value: 'MotDePasseFort1!' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(calls(fetcher, '/api/gestion/agents/').some(([, options]) => options?.method === 'POST')).toBe(true))
+    const body = JSON.parse(calls(fetcher, '/api/gestion/agents/').find(([, options]) => options?.method === 'POST')![1]!.body as string)
+    expect(body).toMatchObject({ username: 'nouvel.agent', email: 'agent@example.test' })
+  })
+
+  it('affiche les détails puis modifie un agent', async () => {
+    const user = userEvent.setup()
+    let current = { id: 12, username: 'agent.test', email: 'a@example.test', first_name: 'Aziz',
+      last_name: 'Ben', phone_number: '', role: 'agent' }
+    const fetcher = mockApi(owner, (url, options) => {
+      if (url === '/api/gestion/agents/12/' && options?.method === 'PATCH') {
+        current = { ...current, ...JSON.parse(String(options.body)) }
+        return response(current)
+      }
+      if (url.startsWith('/api/gestion/agents/?')) return response(page([current]))
+      return undefined
+    })
+    show('/agents')
+    expect(await screen.findByRole('cell', { name: 'agent.test' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Détails' }))
+    const details = await screen.findByRole('dialog')
+    expect(within(details).getByRole('heading', { name: 'Détails de l’agent' })).toBeVisible()
+    expect(within(details).getByText('a@example.test')).toBeVisible()
+    await user.click(within(details).getByRole('button', { name: 'Modifier l’agent' }))
+    const edit = await screen.findByRole('dialog')
+    fireEvent.change(within(edit).getByLabelText('Prénom'), { target: { value: 'Aziza' } })
+    await user.click(within(edit).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(calls(fetcher, '/api/gestion/agents/12/').some(([, options]) => options?.method === 'PATCH')).toBe(true))
+    expect(await screen.findByRole('cell', { name: 'Aziza' })).toBeVisible()
+  })
+
+  it('désactive un compte agent depuis le tableau', async () => {
+    const user = userEvent.setup()
+    let active = true
+    const fetcher = mockApi(owner, (url, options) => {
+      if (url === '/api/gestion/agents/12/desactiver/' && options?.method === 'POST') {
+        active = false
+        return response({ id: 12, username: 'agent.test', email: 'a@example.test', first_name: '',
+          last_name: '', phone_number: '', role: 'agent' })
+      }
+      if (url.startsWith('/api/gestion/agents/?')) {
+        return response(page(active ? [{ id: 12, username: 'agent.test', email: 'a@example.test', first_name: '',
+          last_name: '', phone_number: '', role: 'agent' }] : []))
+      }
+      return undefined
+    })
+    show('/agents')
+    expect(await screen.findByRole('cell', { name: 'agent.test' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmer la suppression' }))
+    await waitFor(() => expect(calls(fetcher, '/api/gestion/agents/12/desactiver/')).toHaveLength(1))
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'agent.test' })).not.toBeInTheDocument())
   })
 })
 
@@ -248,12 +378,28 @@ describe('Réservations et supervision', () => {
   it('filtre une journée en heure tunisienne avec une borne de fin pour inclure les rendez-vous traversant minuit', async () => {
     const user = userEvent.setup(); const fetcher = mockApi(); show('/planning?huilerie=1')
     fireEvent.change(await screen.findByLabelText('Journée — heure de Tunisie'), { target: { value: '2027-01-15' } })
-    await user.click(screen.getByRole('button', { name: 'Appliquer les filtres' }))
+    await user.click(screen.getByRole('button', { name: 'Filtrer' }))
     await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url.includes('2027-01-14'))).toBe(true))
     const url = new URL(fetcher.mock.calls.filter(([url]) => url.startsWith('/api/reservations/?')).at(-1)![0], 'http://localhost')
     expect(url.searchParams.get('fin_apres')).toBe('2027-01-14T23:00:00.000Z')
     expect(url.searchParams.get('debut_avant')).toBe('2027-01-15T23:00:00.000Z')
     expect(url.searchParams.get('huilerie_id')).toBe('1')
+  })
+
+  it('applique immédiatement le filtre statut sur les réservations et affiche le résumé', async () => {
+    const user = userEvent.setup(); const fetcher = mockApi(); show('/reservations')
+    expect(await screen.findByText(/Affichage : toutes les réservations/)).toBeVisible()
+    await user.selectOptions(screen.getByLabelText('Statut'), 'confirmee')
+    await waitFor(() => {
+      const url = new URL(fetcher.mock.calls.filter(([url]) => url.startsWith('/api/reservations/?')).at(-1)![0], 'http://localhost')
+      expect(url.searchParams.get('statut')).toBe('confirmee')
+    })
+    expect(screen.getByText(/Affichage : statut « Confirmée »/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }))
+    await waitFor(() => {
+      const url = new URL(fetcher.mock.calls.filter(([url]) => url.startsWith('/api/reservations/?')).at(-1)![0], 'http://localhost')
+      expect(url.searchParams.get('statut')).toBeNull()
+    })
   })
 
   it('refuse l’écran administrateur à un agriculteur sans appeler l’annuaire', async () => {
@@ -263,17 +409,53 @@ describe('Réservations et supervision', () => {
     expect(fetcher.mock.calls.some(([url]) => url.includes('/predictions/'))).toBe(false)
   })
 
-  it('affiche les compteurs réels, pagine les utilisateurs et reconnaît un superutilisateur au rôle agriculteur', async () => {
-    const user = userEvent.setup()
-    const fetcher = mockApi({ ...owner, role: 'agriculteur', is_administrator: true, can_access_admin: true }, (url) =>
-      url === '/api/auth/utilisateurs/?page=1' ? response({ ...page([owner]), count: 21, next: '/api/auth/utilisateurs/?page=2' }) : undefined)
+  it('affiche les compteurs réels sur la supervision et reconnaît un superutilisateur au rôle agriculteur', async () => {
+    mockApi({ ...owner, role: 'agriculteur', is_administrator: true, can_access_admin: true })
     show('/administration')
     expect(await screen.findByRole('heading', { name: 'Supervision administrateur' })).toBeVisible()
     expect(await screen.findByText(/2\s300,5/)).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Ouvrir la gestion avancée des comptes' })).toHaveAttribute('href', '/admin/accounts/user/')
-    await user.click(await screen.findByRole('button', { name: 'Suivant' }))
-    await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url === '/api/auth/utilisateurs/?page=2')).toBe(true))
+    expect(await screen.findByRole('heading', { name: 'Répartition par statut' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Volume d’activité' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Indicateurs de période' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Ouvrir la gestion avancée des comptes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Estimation des durées' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Créer un utilisateur' })).not.toBeInTheDocument()
     expect(Object.keys(localStorage)).toEqual(['zitounet.language'])
+  })
+
+  it('gère les utilisateurs sur une page dédiée style agents, avec tous les rôles', async () => {
+    const user = userEvent.setup()
+    const created = {
+      id: 99, username: 'nouveau-proprio', email: 'nouveau@example.test', first_name: 'Nour', last_name: 'Ben',
+      phone_number: '', role: 'proprietaire' as const, preferred_language: 'fr' as const,
+      is_active: true, is_administrator: false, can_access_admin: false,
+    }
+    const fetcher = mockApi({ ...owner, role: 'admin', is_administrator: true }, (url, options) => {
+      if (url.startsWith('/api/auth/utilisateurs/?page=')) {
+        return response({ ...page([{ ...owner, role: 'admin' as const, is_administrator: true }]), count: 1 })
+      }
+      if (url === '/api/auth/utilisateurs/' && options?.method === 'POST') return response(created, 201)
+      return undefined
+    })
+    show('/utilisateurs')
+    expect(await screen.findByRole('heading', { name: 'Gestion des utilisateurs' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Créer un utilisateur' }))
+    const form = await screen.findByRole('form', { name: 'Créer un utilisateur' })
+    expect(within(form).getByLabelText('Rôle')).toBeVisible()
+    expect(within(form).getByRole('option', { name: 'Agriculteur' })).toBeInTheDocument()
+    expect(within(form).getByRole('option', { name: 'Propriétaire' })).toBeInTheDocument()
+    expect(within(form).getByRole('option', { name: 'Agent' })).toBeInTheDocument()
+    expect(within(form).getByRole('option', { name: 'Administrateur' })).toBeInTheDocument()
+    await user.type(within(form).getByLabelText('Nom d’utilisateur'), 'nouveau-proprio')
+    await user.type(within(form).getByLabelText('Adresse email'), 'nouveau@example.test')
+    await user.type(within(form).getByLabelText('Mot de passe'), 'Admin-create-94721!')
+    await user.selectOptions(within(form).getByLabelText('Rôle'), 'proprietaire')
+    await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(fetcher.mock.calls.some(([url, options]) =>
+      url === '/api/auth/utilisateurs/' && options?.method === 'POST')).toBe(true))
+    const body = JSON.parse(String(fetcher.mock.calls.find(([url, options]) =>
+      url === '/api/auth/utilisateurs/' && options?.method === 'POST')?.[1]?.body))
+    expect(body).toMatchObject({ username: 'nouveau-proprio', role: 'proprietaire', email: 'nouveau@example.test' })
   })
 
   it('présente un accueil public sans charger les données privées', async () => {
@@ -283,22 +465,23 @@ describe('Réservations et supervision', () => {
     expect(fetcher.mock.calls.some(([url]) => url.startsWith('/api/gestion/'))).toBe(false)
   })
 
-  it('filtre les indicateurs en dates tunisiennes et exige un choix explicite pour les données fictives', async () => {
+  it('filtre les indicateurs en dates tunisiennes sans option données fictives', async () => {
     const user = userEvent.setup(); const fetcher = mockApi(); show('/tableau-de-bord')
     const form = await screen.findByRole('form', { name: 'Choisir la période des indicateurs' })
+    expect(within(form).queryByLabelText('Inclure les données fictives')).not.toBeInTheDocument()
     fireEvent.change(within(form).getByLabelText('Du — heure de Tunisie'), { target: { value: '2027-01-15' } })
     fireEvent.change(within(form).getByLabelText('Au inclus — heure de Tunisie'), { target: { value: '2027-01-16' } })
-    await user.click(within(form).getByLabelText('Inclure les données fictives'))
     await user.click(within(form).getByRole('button', { name: 'Actualiser les indicateurs' }))
-    await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url.includes('inclure_fictives=true'))).toBe(true))
+    await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url.startsWith('/api/indicateurs/?'))).toBe(true))
     const url = new URL(fetcher.mock.calls.filter(([url]) => url.startsWith('/api/indicateurs/?')).at(-1)![0], 'http://localhost')
     expect(url.searchParams.get('debut')).toBe('2027-01-14T23:00:00.000Z')
     expect(url.searchParams.get('fin')).toBe('2027-01-16T23:00:00.000Z')
+    expect(url.searchParams.get('inclure_fictives')).toBeNull()
   })
 
   it('ne transforme pas une occupation ou une durée absente en zéro', async () => {
-    mockApi(owner, url => url === '/api/indicateurs/' ? response({ ...indicators,
-      occupation: { ...indicators.occupation, taux_pct: null },
+    mockApi(owner, url => url.startsWith('/api/indicateurs/') ? response({ ...indicators,
+      occupation: { ...indicators.occupation, accessible: true, taux_pct: null },
       durees: { ...indicators.durees, operations_comparees: 0, prevues_moyenne_minutes: null, reelles_moyenne_minutes: null } }) : undefined)
     show('/tableau-de-bord')
     const label = await screen.findByText('Occupation planifiée (%)')
@@ -309,11 +492,13 @@ describe('Réservations et supervision', () => {
   it('conserve la période saisie pendant le passage en arabe RTL puis en anglais', async () => {
     const user = userEvent.setup(); mockApi(); show('/tableau-de-bord')
     fireEvent.change(await screen.findByLabelText('Du — heure de Tunisie'), { target: { value: '2027-01-15' } })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Langue' }), 'ar')
+    await user.click(screen.getByRole('button', { name: 'Langue' }))
+    await user.click(screen.getByRole('option', { name: /العربية/ }))
     expect(await screen.findByRole('heading', { name: 'مؤشرات الفترة' })).toBeVisible()
     expect(screen.getByLabelText('من — توقيت تونس')).toHaveValue('2027-01-15')
     expect(document.documentElement.dir).toBe('rtl')
-    await user.selectOptions(screen.getByRole('combobox'), 'en')
+    await user.click(screen.getByRole('button', { name: 'اللغة' }))
+    await user.click(screen.getByRole('option', { name: /English/ }))
     expect(await screen.findByRole('heading', { name: 'Period indicators' })).toBeVisible()
     expect(screen.getByLabelText('From — Tunisia time')).toHaveValue('2027-01-15')
     expect(document.documentElement.dir).toBe('ltr')
@@ -362,46 +547,13 @@ describe('Réservations et supervision', () => {
     expect(calls(fetcher, '/api/reservations/')).toHaveLength(0)
   })
 
-  it('sépare une simulation des données réelles insuffisantes sans afficher de fausse précision', async () => {
-    const evaluation = { version: 'test-version', created_at: '2027-01-15T08:00:00Z', source: 'reelle', statut: 'insuffisant',
-      rapport: { total_eligible: 0, entrainement: 0, validation: 0, purge: 0, mae_minutes: null,
-        mae_reference_minutes: null, mae_arrondie_minutes: null, activation_autorisee: false } }
-    mockApi({ ...owner, role: 'admin', is_administrator: true }, url => url === '/api/predictions/etat/'
-      ? response({ ...predictionStatus, derniere_evaluation_reelle: evaluation,
-        derniere_simulation: { ...evaluation, source: 'simulation', statut: 'evalue', rapport: { ...evaluation.rapport,
-          entrainement: 127, validation: 32, mae_minutes: 4.12, mae_reference_minutes: 9.5, mae_arrondie_minutes: 8.25 } } }) : undefined)
-    show('/administration')
-    const real = await screen.findByRole('heading', { name: 'Évaluation sur données réelles' })
-    const realReport = within(real.closest('article')!)
-    expect(realReport.getByText(/Historique insuffisant/)).toBeVisible()
-    expect(realReport.getByText('Erreur moyenne non mesurable avec cet historique.')).toBeVisible()
-    expect(realReport.queryByText('0 min')).not.toBeInTheDocument()
-    const simulation = within(screen.getByRole('heading', { name: 'Simulation — données fictives uniquement' }).closest('article')!)
-    expect(simulation.getByText('4,12 min')).toBeVisible()
-    expect(screen.getByText('Créneaux : formule de référence active.')).toBeVisible()
-  })
-
-  it('traduit le suivi des durées en arabe RTL puis en anglais et renouvelle la requête', async () => {
-    const user = userEvent.setup()
+  it('n’affiche plus le suivi des durées ni les prédictions sur la supervision', async () => {
     const fetcher = mockApi({ ...owner, role: 'admin', is_administrator: true })
     show('/administration')
-    await screen.findByRole('heading', { name: 'Estimation des durées' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Langue' }), 'ar')
-    expect(await screen.findByRole('heading', { name: 'تقدير مدد العصر' })).toBeVisible()
-    expect(document.documentElement.dir).toBe('rtl')
-    await waitFor(() => expect(calls(fetcher, '/api/predictions/etat/').some(([, options]) =>
-      (options?.headers as Record<string, string>)?.['Accept-Language'] === 'ar')).toBe(true))
-    await user.selectOptions(screen.getByRole('combobox'), 'en')
-    expect(await screen.findByRole('heading', { name: 'Duration estimates' })).toBeVisible()
-    expect(document.documentElement.dir).toBe('ltr')
-  })
-
-  it('affiche un refus serveur du suivi des durées sans conserver un état de réussite', async () => {
-    mockApi({ ...owner, role: 'admin', is_administrator: true }, url => url === '/api/predictions/etat/'
-      ? response({ errors: [{ message: 'Accès révoqué', code: 'permission_denied' }] }, 403) : undefined)
-    show('/administration')
-    expect(await screen.findByText('Accès révoqué')).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Supervision administrateur' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Estimation des durées' })).not.toBeInTheDocument()
     expect(screen.queryByText('Créneaux : formule de référence active.')).not.toBeInTheDocument()
+    expect(fetcher.mock.calls.some(([url]) => url.includes('/predictions/'))).toBe(false)
   })
 
   it('consulte des créneaux vérifiés puis reprend l’horaire choisi sans créer de réservation', async () => {
@@ -415,7 +567,8 @@ describe('Réservations et supervision', () => {
       return undefined
     })
     show('/huileries')
-    await user.click(await screen.findByRole('button', { name: 'Consulter les créneaux' }))
+    await user.click(await screen.findByRole('link', { name: 'Voir la fiche' }))
+    expect(await screen.findByRole('heading', { name: mill.nom, level: 1 })).toBeVisible()
     fireEvent.change(screen.getByLabelText('Début souhaité — heure de Tunisie'), { target: { value: '2027-01-15T09:00' } })
     await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
     await user.click(await screen.findByRole('button', { name: 'Voir les créneaux disponibles' }))

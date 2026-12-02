@@ -13,10 +13,27 @@ const mill = {
 }
 const page = { count: 1, next: null, previous: null, results: [mill] }
 
+function detailPayload(url: string, mills: typeof mill[] = [mill]) {
+  const match = url.match(/^\/api\/huileries\/(\d+)\/$/)
+  if (!match) return null
+  return mills.find(item => item.id === Number(match[1])) ?? mills[0] ?? mill
+}
+
 function mockFetch(data: unknown = page) {
-  const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => data })
+  const mills = data && typeof data === 'object' && data !== null && 'results' in data
+    ? (data as typeof page).results as typeof mill[]
+    : [mill]
+  const fetcher = vi.fn().mockImplementation(async (url: string) => {
+    const detail = detailPayload(url, mills)
+    return { ok: true, json: async () => detail ?? data }
+  })
   vi.stubGlobal('fetch', fetcher)
   return fetcher
+}
+
+async function openMillFiche(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('link', { name: 'Voir la fiche' }))
+  expect(await screen.findByRole('heading', { name: mill.nom, level: 1 })).toBeVisible()
 }
 
 function show() {
@@ -50,12 +67,13 @@ describe('Recherche connectée et multilingue', () => {
     const marker = document.querySelector('path.leaflet-interactive')!
     expect(marker).not.toBeNull()
     fireEvent.click(marker)
-    expect(await screen.findByText('Un créneau pour votre récolte')).toBeVisible()
+    expect(screen.queryByText('Un créneau pour votre récolte')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Latitude')).toHaveValue(null)
     expect(screen.getByLabelText('Longitude')).toHaveValue(null)
-    const closeButtons = screen.getAllByRole('button', { name: 'Fermer' })
-    expect(closeButtons.length).toBe(2)
-    await user.click(closeButtons.at(-1)!)
+    const popupClose = document.querySelector('.leaflet-popup .popup-close')
+    expect(popupClose).not.toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Voir la fiche' }).length).toBeGreaterThan(0)
+    await user.click(popupClose!)
     await waitFor(() => expect(document.querySelector('.leaflet-popup')).toBeNull())
   })
 
@@ -71,17 +89,19 @@ describe('Recherche connectée et multilingue', () => {
   it('change de langue sans rechargement, persiste le choix et adapte les contrôles Leaflet en RTL', async () => {
     const user = userEvent.setup(); mockFetch(); show()
     await screen.findByRole('heading', { name: mill.nom })
-    await user.selectOptions(screen.getByRole('combobox'), 'ar')
+    await user.click(screen.getByRole('button', { name: 'Langue' }))
+    await user.click(screen.getByRole('option', { name: /العربية/ }))
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     expect(document.documentElement).toHaveAttribute('lang', 'ar')
     expect(localStorage.getItem(languageKey)).toBe('ar')
-    expect(screen.getByRole('heading', { name: 'محصولك يستحق المعصرة المناسبة.' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'معاصر للاكتشاف' })).toBeVisible()
     expect(screen.getByTitle('تكبير').closest('.leaflet-right')).not.toBeNull()
     expect(document.querySelector('.leaflet-control-attribution')).toHaveTextContent('المساهمون')
     expect(screen.getByLabelText('خط العرض')).toHaveAttribute('dir', 'ltr')
-    await user.selectOptions(screen.getByRole('combobox'), 'en')
+    await user.click(screen.getByRole('button', { name: 'اللغة' }))
+    await user.click(screen.getByRole('option', { name: /English/ }))
     expect(document.documentElement).toHaveAttribute('dir', 'ltr')
-    expect(screen.getByRole('heading', { name: 'Your harvest. The right olive mill.' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Olive mills to explore' })).toBeVisible()
     expect(screen.getByTitle('Zoom in').closest('.leaflet-left')).not.toBeNull()
   })
 
@@ -110,6 +130,7 @@ describe('Recherche connectée et multilingue', () => {
       configurable: true, value: { getCurrentPosition: (_success: unknown, failure: (error: { code: number }) => void) => failure({ code: 1 }) },
     })
     const fetcher = mockFetch(); show()
+    await screen.findByRole('button', { name: 'Utiliser ma position' })
     await user.click(screen.getByRole('button', { name: 'Utiliser ma position' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('La localisation n’est pas autorisée')
     fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '34.74' } })
@@ -137,114 +158,32 @@ describe('Recherche connectée et multilingue', () => {
         huilerie_id: 1, disponible: true,
         lignes: [{ ligne_id: 1, nom: 'Ligne test', disponible: true, code: 'available', message: '',
           debut_prevu: '2027-01-15T08:00:00Z', fin_prevue: '2027-01-15T09:45:00Z', duree_minutes: 105 }],
-      } : page,
+      } : detailPayload(url) ?? page,
     }))
     vi.stubGlobal('fetch', fetcher); show()
-    await user.click(await screen.findByRole('button', { name: 'Consulter les créneaux' }))
+    await openMillFiche(user)
     fireEvent.change(screen.getByLabelText('Début souhaité — heure de Tunisie'), { target: { value: '2027-01-15T09:00' } })
     await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
     expect(await screen.findByText('Créneau disponible')).toBeVisible()
     expect(screen.getByText('105 min, préparation comprise')).toBeVisible()
-    expect(screen.getByText(/Cette vérification ne crée pas de réservation/)).toBeVisible()
+    expect(screen.getByText(/aucune réservation créée/i)).toBeVisible()
     const body = JSON.parse(fetcher.mock.calls.at(-1)![1].body)
     expect(body).toEqual({ quantite_kg: '1500', debut_prevu: '2027-01-15T08:00:00.000Z' })
   })
 
-  it('propose automatiquement une alternative puis conserve sa quantité, son horaire et sa position', async () => {
+  it('signale une huilerie saturée sans proposer d’autres huileries', async () => {
     const user = userEvent.setup()
-    const alternative = { ...mill, id: 2, nom: '[TEST] Alternative', longitude: 10.77, distance_km: .916 }
-    const fetcher = vi.fn().mockImplementation(async (url: string) => ({ ok: true, json: async () => {
-      if (url.includes('/recommandations/')) return {
-        classement: 'distance_attente_duree_capacite', verifie_le: '2027-01-01T08:00:00Z', suggestions: [],
-        recommandations: [{ rang: 1, huilerie: alternative, ligne_id: 2, nom_ligne: 'Ligne alternative',
-          debut_prevu: '2027-01-15T10:00:13.123Z', fin_prevue: '2027-01-15T11:00:13.123Z',
-          duree_minutes: 60, attente_minutes: 121, capacite_kg_h: 2000, tampon_minutes: 15,
-          motif_code: 'next_slot', motif: 'Premier créneau compatible.' }],
-      }
-      if (url.includes('/disponibilite/')) return { huilerie_id: 1, disponible: false, lignes: [] }
-      return page
-    } }))
+    const fetcher = vi.fn().mockImplementation(async (url: string) => ({ ok: true, json: async () =>
+      url.includes('/disponibilite/') ? { huilerie_id: 1, disponible: false, lignes: [] }
+        : detailPayload(url) ?? page,
+    }))
     vi.stubGlobal('fetch', fetcher); show()
-    await user.click(await screen.findByRole('button', { name: 'Consulter les créneaux' }))
-    fireEvent.change(screen.getByLabelText('Quantité estimée (kg)'), { target: { value: '1800' } })
+    await openMillFiche(user)
     fireEvent.change(screen.getByLabelText('Début souhaité — heure de Tunisie'), { target: { value: '2027-01-15T09:00' } })
     await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
-    expect(await screen.findByText('Sans position de recherche, les distances sont mesurées depuis cette huilerie.')).toBeVisible()
-    expect(await screen.findByRole('heading', { name: alternative.nom })).toBeVisible()
-    expect(screen.getByText(/à vol d’oiseau/)).toBeVisible()
-    const recommendationCall = fetcher.mock.calls.find(call => call[0].includes('/recommandations/'))!
-    expect(JSON.parse(recommendationCall[1].body)).toMatchObject({
-      longitude: 10.76, latitude: 34.74, quantite_kg: '1800', huilerie_initiale_id: 1, attente_max_minutes: 180,
-    })
-    await user.click(screen.getByRole('button', { name: 'Voir sur la carte et consulter ce créneau' }))
-    expect(screen.getByLabelText('Quantité estimée (kg)')).toHaveValue(1800)
-    expect(screen.getByLabelText('Début souhaité — heure de Tunisie')).toHaveValue('2027-01-15T11:00:13.123')
-    await waitFor(() => expect(document.querySelectorAll('path.leaflet-interactive').length).toBe(2))
-    await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
-    await waitFor(() => expect(fetcher.mock.calls.some(call => call[0] === '/api/huileries/2/disponibilite/')).toBe(true))
-    const next = fetcher.mock.calls.find(call => call[0] === '/api/huileries/2/disponibilite/')!
-    expect(JSON.parse(next[1].body)).toEqual({ quantite_kg: '1800', debut_prevu: '2027-01-15T10:00:13.123Z' })
-    expect(fetcher.mock.calls.every(call => !call[0].includes('/reservations/'))).toBe(true)
-  })
-
-  it('élargit seulement la recherche demandée lorsque les alternatives sont vides', async () => {
-    const user = userEvent.setup()
-    const fetcher = vi.fn().mockImplementation(async (url: string) => ({ ok: true, json: async () =>
-      url.includes('/recommandations/') ? { recommandations: [], suggestions: [
-        { code: 'increase_radius', rayon_km: 100 }, { code: 'increase_wait', attente_max_minutes: 360 },
-        { code: 'change_date' },
-      ] } : url.includes('/disponibilite/') ? { disponible: false, lignes: [] } : page,
-    }))
-    vi.stubGlobal('fetch', fetcher); show()
-    fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '34.7' } })
-    fireEvent.change(screen.getByLabelText('Longitude'), { target: { value: '10.7' } })
-    await user.click(screen.getByRole('button', { name: 'Rechercher les huileries' }))
-    await user.click(await screen.findByRole('button', { name: 'Consulter les créneaux' }))
-    await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
-    expect(await screen.findByText('Distances mesurées depuis le point de recherche validé.')).toBeVisible()
-    expect(await screen.findByText('Aucune autre huilerie ne propose de créneau compatible avec ces critères.')).toBeVisible()
-    expect(fetcher.mock.calls.filter(call => call[0].includes('/recommandations/'))).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Rechercher dans un rayon de 100 km' }))
-    await waitFor(() => expect(fetcher.mock.calls.filter(call => call[0].includes('/recommandations/'))).toHaveLength(2))
-    const body = JSON.parse(fetcher.mock.calls.at(-1)![1].body)
-    expect(body).toMatchObject({ longitude: 10.7, latitude: 34.7, rayon_km: 100, attente_max_minutes: 180 })
-    expect(screen.queryByRole('button', { name: 'Voir sur la carte et consulter ce créneau' })).not.toBeInTheDocument()
-  })
-
-  it('explique l’absence de position sans inventer une origine pour les alternatives', async () => {
-    const user = userEvent.setup()
-    const fetcher = vi.fn().mockImplementation(async (url: string) => ({ ok: true, json: async () =>
-      url.includes('/disponibilite/') ? { disponible: false, lignes: [] }
-        : { ...page, results: [{ ...mill, longitude: null, latitude: null }] },
-    }))
-    vi.stubGlobal('fetch', fetcher); show()
-    await user.click(await screen.findByRole('button', { name: 'Consulter les créneaux' }))
-    await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
-    expect(await screen.findByText(/Choisissez un point sur la carte ou renseignez les coordonnées/)).toBeVisible()
-    expect(fetcher.mock.calls.some(call => call[0].includes('/recommandations/'))).toBe(false)
-  })
-
-  it('traduit les alternatives en arabe RTL puis en anglais et synchronise la langue API', async () => {
-    const user = userEvent.setup()
-    const fetcher = vi.fn().mockImplementation(async (url: string) => ({ ok: true, json: async () =>
-      url.includes('/recommandations/') ? { recommandations: [], suggestions: [{ code: 'change_date' }] }
-        : url.includes('/disponibilite/') ? { disponible: true, lignes: [] } : page,
-    }))
-    vi.stubGlobal('fetch', fetcher); show()
-    await user.click(await screen.findByRole('button', { name: 'Consulter les créneaux' }))
-    await user.click(screen.getByRole('button', { name: 'Vérifier ce créneau' }))
-    await user.click(await screen.findByRole('button', { name: 'Chercher d’autres huileries' }))
-    await screen.findByRole('heading', { name: 'Autres huileries disponibles' })
-    await user.selectOptions(screen.getByRole('combobox'), 'ar')
-    expect(await screen.findByRole('heading', { name: 'معاصر أخرى بمواعيد متاحة' })).toBeVisible()
-    expect(document.documentElement).toHaveAttribute('dir', 'rtl')
-    expect(screen.getByLabelText('البداية المطلوبة — بتوقيت تونس')).toHaveAttribute('dir', 'ltr')
-    await waitFor(() => expect(fetcher.mock.calls.some(call => call[0].includes('/recommandations/')
-      && call[1].headers['Accept-Language'] === 'ar')).toBe(true))
-    await user.selectOptions(screen.getByRole('combobox'), 'en')
-    expect(await screen.findByRole('heading', { name: 'Other available olive mills' })).toBeVisible()
-    expect(document.documentElement).toHaveAttribute('dir', 'ltr')
-    await waitFor(() => expect(fetcher.mock.calls.some(call => call[0].includes('/recommandations/')
-      && call[1].headers['Accept-Language'] === 'en')).toBe(true))
+    expect(await screen.findByText('Huilerie saturée pour ce créneau')).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Autres huileries' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Autres huileries' })).not.toBeInTheDocument()
+    expect(fetcher.mock.calls.every(call => !String(call[0]).includes('/recommandations/'))).toBe(true)
   })
 })

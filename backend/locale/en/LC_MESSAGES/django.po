@@ -1,6 +1,12 @@
 # ZitouNet — traductions applicatives.
 msgid ""
-msgstr "Project-Id-Version: ZitouNet\nLanguage: en\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr ""
+"Project-Id-Version: ZitouNet\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "Active"
 msgstr "Active"
@@ -62,8 +68,11 @@ msgstr "This booking status change is not allowed."
 msgid "Confirmée"
 msgstr "Confirmed"
 
-msgid "Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
-msgstr "Invalid GPS coordinates: longitude from -180 to 180, latitude from -90 to 90."
+msgid ""
+"Coordonnées GPS invalides : longitude de -180 à 180, latitude de -90 à 90."
+msgstr ""
+"Invalid GPS coordinates: longitude from -180 to 180, latitude from -90 to "
+"90."
 
 msgid "Création de la réservation"
 msgstr "Booking created"
@@ -215,7 +224,8 @@ msgid "Réservations expirées : %(count)s"
 msgstr "Expired bookings: %(count)s"
 
 msgid "Résolvez les indisponibilités en cours avant de réactiver la ligne."
-msgstr "Resolve current unavailability before reactivating the processing line."
+msgstr ""
+"Resolve current unavailability before reactivating the processing line."
 
 msgid "Rôle local invalide."
 msgstr "Invalid local role."
@@ -256,10 +266,12 @@ msgid "Un propriétaire actif est requis."
 msgstr "An active owner is required."
 
 msgid "Une indisponibilité commencée doit être résolue, pas annulée."
-msgstr "An unavailability that has started must be resolved rather than cancelled."
+msgstr ""
+"An unavailability that has started must be resolved rather than cancelled."
 
 msgid "Une indisponibilité future doit être annulée, pas résolue."
-msgstr "A future unavailability must be cancelled rather than marked resolved."
+msgstr ""
+"A future unavailability must be cancelled rather than marked resolved."
 
 msgid "Une trituration est déjà en cours sur cette ligne."
 msgstr "Processing is already in progress on this line."
@@ -276,9 +288,12 @@ msgstr "You are not allowed to perform this action."
 msgid "À replanifier"
 msgstr "Needs rescheduling"
 
-
-msgid "Une opération dépasse son horaire prévu ; sa fin réelle doit être enregistrée."
-msgstr "An operation has exceeded its scheduled end; its actual end must be recorded."
+msgid ""
+"Une opération dépasse son horaire prévu ; sa fin réelle doit être "
+"enregistrée."
+msgstr ""
+"An operation has exceeded its scheduled end; its actual end must be "
+"recorded."
 
 msgid "L'attente maximale doit être comprise entre 0 et 10080 minutes."
 msgstr "The maximum delay must be between 0 and 10080 minutes."
@@ -298,12 +313,12 @@ msgstr "This username or email address is already in use."
 msgid "Identifiants invalides ou compte inactif."
 msgstr "Invalid credentials or inactive account."
 
-msgid "La vérification de sécurité a échoué. Rechargez la session et réessayez."
+msgid ""
+"La vérification de sécurité a échoué. Rechargez la session et réessayez."
 msgstr "The security check failed. Reload your session and try again."
 
 msgid "La recherche doit couvrir une période positive de sept jours maximum."
 msgstr "The search must cover a positive period of no more than seven days."
-
 
 msgid "Origine non vérifiée"
 msgstr "Unverified origin"
@@ -320,8 +335,12 @@ msgstr "Insufficient history"
 msgid "Modèle expérimental évalué"
 msgstr "Evaluated experimental model"
 
-msgid "Durée calculée par la formule de référence ; aucun modèle prédictif validé n'est actif."
-msgstr "Duration calculated using the reference formula; no verified predictive model is active."
+msgid ""
+"Durée calculée par la formule de référence ; aucun modèle prédictif validé "
+"n'est actif."
+msgstr ""
+"Duration calculated using the reference formula; no verified predictive "
+"model is active."
 
 msgid "Origine des données invalide."
 msgstr "Invalid data origin."
@@ -329,7 +348,8 @@ msgstr "Invalid data origin."
 msgid "Un motif de qualification est requis (2 000 caractères maximum)."
 msgstr "A qualification reason is required (maximum 2,000 characters)."
 
-msgid "Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
+msgid ""
+"Une opération fictive ne peut pas devenir une donnée réelle ou non vérifiée."
 msgstr "A fictional operation cannot become real or unverified data."
 
 msgid "Seule une opération terminée peut être qualifiée comme réelle."
@@ -344,8 +364,11 @@ msgstr "No other compatible olive mill was found within these limits."
 msgid "Autre huilerie proposée"
 msgstr "Alternative olive mill proposed"
 
-msgid "La position de l'huilerie initiale est nécessaire pour proposer une alternative."
-msgstr "The original olive mill location is required to suggest an alternative."
+msgid ""
+"La position de l'huilerie initiale est nécessaire pour proposer une "
+"alternative."
+msgstr ""
+"The original olive mill location is required to suggest an alternative."
 
 msgid "La période doit être positive et ne pas dépasser 366 jours."
 msgstr "The period must be positive and no longer than 366 days."
@@ -380,20 +403,34 @@ msgstr "Booking confirmed"
 msgid "Réservation refusée"
 msgstr "Booking declined"
 
-msgid "Un nouvel horaire a été demandé pour la réservation #%(id)s ; la confirmation reste nécessaire."
-msgstr "A new time was requested for booking #%(id)s; confirmation is still required."
+msgid ""
+"Un nouvel horaire a été demandé pour la réservation #%(id)s ; la "
+"confirmation reste nécessaire."
+msgstr ""
+"A new time was requested for booking #%(id)s; confirmation is still "
+"required."
 
-msgid "Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le créneau avant de réserver."
-msgstr "Another olive mill is proposed for booking #%(id)s. Check the slot before booking."
+msgid ""
+"Une autre huilerie est proposée pour la réservation #%(id)s. Vérifiez le "
+"créneau avant de réserver."
+msgstr ""
+"Another olive mill is proposed for booking #%(id)s. Check the slot before "
+"booking."
 
-msgid "Une panne affecte la réservation #%(id)s ; une replanification est nécessaire."
+msgid ""
+"Une panne affecte la réservation #%(id)s ; une replanification est "
+"nécessaire."
 msgstr "A breakdown affects booking #%(id)s; rescheduling is required."
 
 msgid "ZitouNet — Réinitialisation de votre mot de passe"
 msgstr "ZitouNet — Reset your password"
 
-msgid "Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce lien pour choisir un nouveau mot de passe :"
-msgstr "You requested a password reset for ZitouNet. Open this link to choose a new password:"
+msgid ""
+"Vous avez demandé à réinitialiser votre mot de passe ZitouNet. Ouvrez ce "
+"lien pour choisir un nouveau mot de passe :"
+msgstr ""
+"You requested a password reset for ZitouNet. Open this link to choose a new "
+"password:"
 
 msgid "Ce lien est temporaire et ne peut être utilisé qu'une seule fois."
 msgstr "This link is temporary and can only be used once."
@@ -401,13 +438,22 @@ msgstr "This link is temporary and can only be used once."
 msgid "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
 msgstr "If you did not request this reset, ignore this email."
 
-msgid "Si un compte actif correspond à cette adresse, un lien de réinitialisation sera envoyé."
-msgstr "If an active account matches this address, a password reset link will be sent."
+msgid ""
+"Si un compte actif correspond à cette adresse, un lien de réinitialisation "
+"sera envoyé."
+msgstr ""
+"If an active account matches this address, a password reset link will be "
+"sent."
 
-msgid "Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau lien."
-msgstr "This password reset link is invalid or has expired. Request a new link."
+msgid ""
+"Ce lien de réinitialisation est invalide ou a expiré. Demandez un nouveau "
+"lien."
+msgstr ""
+"This password reset link is invalid or has expired. Request a new link."
 
-msgid "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe."
+msgid ""
+"Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de"
+" passe."
 msgstr "Your password has been reset. Sign in with your new password."
 
 msgid "Activez votre compte ZitouNet"
@@ -419,8 +465,12 @@ msgstr "This activation link is invalid, expired or has already been used."
 msgid "Compte créé. Consultez votre email pour activer votre compte."
 msgstr "Account created. Check your email to activate your account."
 
-msgid "Si cette adresse correspond à un compte en attente, un lien d’activation sera envoyé."
-msgstr "If this address belongs to a pending account, an activation link will be sent."
+msgid ""
+"Si cette adresse correspond à un compte en attente, un lien d’activation "
+"sera envoyé."
+msgstr ""
+"If this address belongs to a pending account, an activation link will be "
+"sent."
 
 msgid "Votre compte est activé. Vous pouvez maintenant vous connecter."
 msgstr "Your account is active. You can now sign in."
@@ -574,3 +624,85 @@ msgstr "e.g. Sfax"
 
 msgid "Email ou nom d'utilisateur"
 msgstr "Email or username"
+
+msgid "En retard"
+msgstr "Late"
+
+msgid "Absent"
+msgstr "No-show"
+
+msgid "En file"
+msgstr "Queued"
+
+msgid "Créneau proposé"
+msgstr "Slot proposed"
+
+msgid "Réservation créée"
+msgstr "Booking created"
+
+msgid "Proposition de replanification"
+msgstr "Reschedule proposal"
+
+msgid "Créneau libéré depuis la liste d'attente"
+msgstr "Freed slot from the waitlist"
+
+msgid "Agriculteur en retard"
+msgstr "Farmer is late"
+
+msgid "Agriculteur absent"
+msgstr "Farmer no-show"
+
+msgid ""
+"Une proposition de replanification est prête pour la réservation #%(id)s ; "
+"validez-la avant d'informer l'agriculteur."
+msgstr ""
+"A reschedule proposal is ready for booking #%(id)s; validate it before "
+"notifying the farmer."
+
+msgid ""
+"Un créneau libéré vous est proposé pour la réservation #%(id)s depuis la "
+"liste d'attente."
+msgstr "A freed slot is offered for booking #%(id)s from the waitlist."
+
+msgid "L'agriculteur est en retard pour la réservation #%(id)s."
+msgstr "The farmer is late for booking #%(id)s."
+
+msgid ""
+"L'agriculteur est absent pour la réservation #%(id)s ; le créneau est "
+"libéré."
+msgstr "The farmer did not show for booking #%(id)s; the slot is released."
+
+msgid "Proposition de replanification à valider"
+msgstr "Reschedule proposal to validate"
+
+msgid "Créneau proposé depuis la liste d'attente"
+msgstr "Slot proposed from the waitlist"
+
+msgid "Aucune proposition automatique ; replanifiez manuellement."
+msgstr "No automatic proposal; reschedule manually."
+
+msgid ""
+"Proposition générée après incident ; validez avant d'informer l'agriculteur."
+msgstr ""
+"Proposal generated after an incident; validate before notifying the farmer."
+
+msgid "Aucune proposition de replanification à valider."
+msgstr "No reschedule proposal to validate."
+
+msgid "Proposition de replanification invalide."
+msgstr "Invalid reschedule proposal."
+
+msgid "Proposition validée après incident."
+msgstr "Proposal validated after incident."
+
+msgid "Seuls les agriculteurs peuvent rejoindre la liste d'attente."
+msgstr "Only farmers can join the waitlist."
+
+msgid "Entrée de liste d'attente introuvable."
+msgstr "Waitlist entry not found."
+
+msgid "Cette entrée n'est plus active."
+msgstr "This entry is no longer active."
+
+msgid "Créneau libéré attribué depuis la liste d'attente."
+msgstr "Freed slot assigned from the waitlist."

@@ -664,3 +664,82 @@ class LocaleMiddlewareTests(TestCase):
                 self.assertEqual(response.headers["Content-Language"], expected)
                 self.assertContains(response, f'lang="{expected}"')
                 self.assertContains(response, 'dir="rtl"' if expected == "ar" else 'dir="ltr"')
+
+
+class AgroSlotScenarioTests(BookingFixtures, TestCase):
+    """S3 propose→valider→notifier et S4 retard/absence + liste d'attente FIFO."""
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.gis.geos import Point
+        self.mill.position = Point(10.76, 34.74, srid=4326)
+        self.mill.save(update_fields=["position"])
+        self.agent = get_user_model().objects.create_user(
+            username="agent_ops", email="agent_ops@example.test", role="agent",
+        )
+        HuilerieMembre.objects.create(huilerie=self.mill, utilisateur=self.agent, role_local="agent")
+        self.waiter = get_user_model().objects.create_user(
+            username="waiter", email="waiter@example.test", role="agriculteur",
+        )
+
+    def test_s3_validate_proposal_notifies_farmer_after_owner_validation(self):
+        from mills.services import declarer_indisponibilite
+        from .replan_proposals import valider_proposition_replanification
+
+        booking = self.book()
+        confirmer_reservation(reservation_id=booking.pk, auteur=self.owner)
+        with self.captureOnCommitCallbacks(execute=True):
+            declarer_indisponibilite(
+                auteur=self.owner, ligne_id=self.line.pk,
+                debut=self.start, fin=self.start + timedelta(hours=2),
+                motif="Panne moteur", nature="panne",
+            )
+        booking.refresh_from_db()
+        self.assertEqual(booking.statut, "a_replanifier")
+        self.assertFalse(booking.notifications.filter(destinataire=self.farmer, code="panne").exists())
+        proposal = booking.notifications.get(code="proposition_replanification", destinataire=self.owner)
+        self.assertTrue(proposal.proposition)
+        updated = valider_proposition_replanification(
+            auteur=self.owner, reservation_id=booking.pk, notification_id=proposal.pk,
+        )
+        self.assertEqual(updated.statut, "en_attente")
+        self.assertTrue(updated.notifications.filter(code="replanifiee", destinataire=self.farmer).exists())
+
+    def test_s4_absent_promotes_fifo_waitlist_compatible_quantity(self):
+        from .waitlist import rejoindre_liste_attente
+        from .services import signaler_absence
+
+        booking = self.book()
+        confirmer_reservation(reservation_id=booking.pk, auteur=self.owner)
+        heavy = rejoindre_liste_attente(
+            agriculteur=self.waiter, ligne_id=self.line.pk,
+            quantite_kg=9000, debut_souhaite=self.start,
+        )
+        light_farmer = get_user_model().objects.create_user(
+            username="light", email="light@example.test", role="agriculteur",
+        )
+        light = rejoindre_liste_attente(
+            agriculteur=light_farmer, ligne_id=self.line.pk,
+            quantite_kg=500, debut_souhaite=self.start,
+        )
+        self.assertLess(heavy.created_at, light.created_at)
+        with patch("bookings.services.timezone.now", return_value=self.start + timedelta(minutes=10)):
+            result = signaler_absence(reservation_id=booking.pk, auteur=self.agent, motif="No-show")
+        self.assertEqual(result.statut, "absent")
+        heavy.refresh_from_db()
+        light.refresh_from_db()
+        self.assertEqual(heavy.statut, "en_attente")
+        self.assertEqual(light.statut, "promue")
+        self.assertIsNotNone(light.reservation_id)
+        self.assertEqual(light.reservation.agriculteur_id, light_farmer.pk)
+
+    def test_s4_mark_late_then_start(self):
+        from .services import signaler_retard
+
+        booking = self.book()
+        confirmer_reservation(reservation_id=booking.pk, auteur=self.owner)
+        with patch("bookings.services.timezone.now", return_value=self.start + timedelta(minutes=5)):
+            late = signaler_retard(reservation_id=booking.pk, auteur=self.agent, motif="Retard")
+            self.assertEqual(late.statut, "en_retard")
+            started = demarrer_trituration(reservation_id=booking.pk, auteur=self.agent)
+        self.assertEqual(started.statut, "en_cours")

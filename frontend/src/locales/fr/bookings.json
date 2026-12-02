@@ -1,16 +1,36 @@
 {
   "checkTitle": "Un créneau pour votre récolte",
+  "deskResultsTitle": "Créneaux disponibles",
   "quantity": "Quantité estimée (kg)",
   "start": "Début souhaité — heure de Tunisie",
   "check": "Vérifier ce créneau",
   "checking": "Vérification du créneau…",
   "available": "Créneau disponible",
   "unavailable": "Aucune ligne disponible à cette heure",
+  "saturated": "Huilerie saturée pour ce créneau",
+  "saturatedHelp": "Capacité insuffisante — essayez une autre date ou un autre horaire.",
   "noLines": "Cette huilerie ne dispose d’aucune ligne active.",
   "duration": "{{amount}} min, préparation comprise",
   "interval": "De {{start}} à {{end}}",
-  "notReserved": "La disponibilité peut évoluer. Cette vérification ne crée pas de réservation.",
+  "notReserved": "Vérification seule — aucune réservation créée.",
   "invalidQuantity": "Indiquez une quantité positive avec deux décimales maximum.",
   "invalidDate": "Choisissez une date et une heure futures en heure tunisienne.",
-  "forQuantity": "Vérification pour {{amount}} kg"
+  "forQuantity": "Vérification pour {{amount}} kg",
+  "stepsLabel": "Étapes de réservation",
+  "stepQuantity": "Quantité",
+  "stepCheck": "Capacité",
+  "stepRequest": "Demande",
+  "capacityHint": "Capacité déclarée de l’huilerie : {{amount}} kg/h (toutes lignes actives).",
+  "joinWaitlist": "S’inscrire sur la liste d’attente",
+  "waitlistJoined": "Vous êtes inscrit sur la liste d’attente pour ce jour et cette ligne.",
+  "reasons": {
+    "outside_opening": "Hors des horaires d’ouverture déclarés.",
+    "mill_closed": "L’huilerie est fermée sur ce créneau.",
+    "line_unavailable": "La ligne est indisponible (panne ou maintenance).",
+    "slot_conflict": "Ce créneau est déjà réservé — capacité saturée.",
+    "inactive_line": "Cette ligne est inactive.",
+    "inactive_mill": "Cette huilerie n’est pas active.",
+    "invalid_duration": "Durée de trituration invalide pour cette quantité.",
+    "operation_overrun": "Une opération dépasse déjà son horaire ; la ligne est bloquée."
+  }
 }

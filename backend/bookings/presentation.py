@@ -21,9 +21,17 @@ def available_actions(booking, user):
         ("confirmer", "confirm", manager and booking.debut_prevu > now),
         ("refuser", "refuse", manager), ("a-replanifier", "needs_reschedule", manager),
         ("annuler", "cancel", own or manager), ("replanifier", "reschedule", own or manager),
+        ("retard", "mark_late", operator and booking.debut_prevu <= now),
+        ("absent", "mark_absent", operator and booking.debut_prevu <= now),
         ("demarrer", "start", operator and booking.debut_prevu <= now),
         ("terminer", "finish", operator),
+        ("valider-proposition", "reschedule", manager and booking.statut == "a_replanifier"),
     ]:
+        if name == "valider-proposition":
+            from .replan_proposals import proposition_en_attente
+            if permitted and proposition_en_attente(booking) is not None:
+                actions.append(name)
+            continue
         if permitted and booking.statut in TRANSITIONS[internal][0]:
             actions.append(name)
     return actions

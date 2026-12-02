@@ -1,10 +1,11 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryFunctionContext } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { ApiError } from './api'
 import { StatusPage } from './app/Access'
 import { useAuth } from './Auth'
+import { canManageAgents, isFarmer } from './features/auth/access'
 import { number, tunisInputToISO } from './format'
 import type { Page } from './types'
 
@@ -39,39 +40,33 @@ export function useWorkspaceMutation<T, V>(save: (values: V) => Promise<T>, onSa
   })
 }
 
-export function AccountGate({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
+export function AccountGate({ children, admin = false, staff = false, owner = false }: {
+  children: ReactNode; admin?: boolean; staff?: boolean; owner?: boolean
+}) {
   const { t } = useTranslation(['workspace', 'auth', 'common'])
   const { user, pending } = useAuth()
   const location = useLocation()
   if (pending) return <main className="account-page"><p role="status">{t('common:loading')}</p></main>
   if (!user) return <Navigate replace to={`/connexion?next=${encodeURIComponent(location.pathname + location.search)}`} />
   if (admin && !user.is_administrator && user.role !== 'admin') return <StatusPage code={403} />
+  if (staff && isFarmer(user)) return <StatusPage code={403} />
+  if (owner && !canManageAgents(user)) return <StatusPage code={403} />
   return children
-}
-
-export function WorkspaceNav() {
-  const { t } = useTranslation(['workspace', 'common', 'auth'])
-  const { user } = useAuth()
-  if (user?.role === 'agriculteur' && !user.is_administrator) return null
-  return <nav className="workspace-nav" aria-label={t('navigation')}>
-    <Link to="/tableau-de-bord">{t('dashboard')}</Link><Link to="/huileries">{t('common:mapNav')}</Link>
-    <Link to="/reservations">{t('auth:bookings')}</Link><Link to="/planning">{t('planning')}</Link>
-    {user && (user.role !== 'agriculteur' || user.is_administrator) && <Link to="/gestion">{t('manageMills')}</Link>}
-    {(user?.is_administrator || user?.role === 'admin') && <Link to="/administration">{t('administration')}</Link>}
-  </nav>
 }
 
 export function QueryState({ query, children }: { query: { isPending: boolean; error: Error | null; refetch: () => unknown }; children: ReactNode }) {
   const { t } = useTranslation('common')
-  if (query.error) return <div role="alert" className="error"><p>{query.error.message}</p>
+  if (query.error) return <div role="alert" className="error empty-state"><p>{query.error.message}</p>
     <button type="button" className="text-button" onClick={() => void query.refetch()}>{t('retry')}</button></div>
-  if (query.isPending) return <p role="status">{t('loading')}</p>
+  if (query.isPending) return <p role="status" className="empty-state">{t('loading')}</p>
   return children
 }
 
-export function Pager<T>({ data, page, setPage, busy = false }: { data?: Page<T>; page: number; setPage: (page: number) => void; busy?: boolean }) {
+export function Pager<T>({ data, page, setPage, busy = false, always = false }: {
+  data?: Page<T>; page: number; setPage: (page: number) => void; busy?: boolean; always?: boolean
+}) {
   const { t, i18n } = useTranslation('common')
-  if (!data || (!data.previous && !data.next)) return null
+  if (!data || (!always && !data.previous && !data.next)) return null
   return <nav className="pagination" aria-label={t('page', { page: number(page, i18n.resolvedLanguage ?? 'fr') })}>
     <button type="button" disabled={busy || !data.previous} onClick={() => setPage(page - 1)}>{t('previous')}</button>
     <span>{t('page', { page: number(page, i18n.resolvedLanguage ?? 'fr') })}</span>
@@ -80,9 +75,9 @@ export function Pager<T>({ data, page, setPage, busy = false }: { data?: Page<T>
 }
 
 export interface FormField {
-  name: string; label: string; type?: 'text' | 'integer' | 'float' | 'decimal' | 'datetime' | 'checkbox' | 'select' | 'textarea'
+  name: string; label: string; type?: 'text' | 'password' | 'integer' | 'float' | 'decimal' | 'datetime' | 'checkbox' | 'select' | 'textarea'
   required?: boolean; value?: string | number | boolean; min?: number; max?: number; maxLength?: number
-  choices?: { value: string; label: string }[]; hint?: string
+  choices?: { value: string; label: string }[]; hint?: string; asInteger?: boolean
 }
 export function ResourceForm({ title, fields, save, onSaved, note }: { title: string; fields: FormField[];
   save: (body: Record<string, unknown>) => Promise<unknown>; onSaved?: () => void; note?: string }) {
@@ -100,9 +95,10 @@ export function ResourceForm({ title, fields, save, onSaved, note }: { title: st
         const raw = values[field.name]
         if (raw === '' && !field.required && ['integer', 'float', 'decimal', 'datetime'].includes(field.type ?? '')) continue
         if (field.type === 'datetime') body[field.name] = tunisInputToISO(String(raw))
-        else if (field.type === 'integer' || field.type === 'float') {
+        else if (field.type === 'integer' || field.type === 'float' || (field.type === 'select' && field.asInteger)) {
           const value = Number(raw)
-          if (!(field.type === 'integer' ? Number.isSafeInteger(value) : Number.isFinite(value))
+          const integer = field.type === 'integer' || field.asInteger
+          if (!(integer ? Number.isSafeInteger(value) : Number.isFinite(value))
             || (field.min != null && value < field.min) || (field.max != null && value > field.max)) throw new Error()
           body[field.name] = value
         } else if (field.type === 'decimal') {
@@ -124,10 +120,12 @@ export function ResourceForm({ title, fields, save, onSaved, note }: { title: st
         </select> : field.type === 'textarea' ? <textarea id={`${id}-${field.name}`} value={String(values[field.name])}
           required={field.required} maxLength={field.maxLength} onChange={event => setValues({ ...values, [field.name]: event.target.value })} />
           : <input id={`${id}-${field.name}`} type={field.type === 'checkbox' ? 'checkbox' : field.type === 'datetime' ? 'datetime-local'
+            : field.type === 'password' ? 'password'
             : ['integer', 'float', 'decimal'].includes(field.type ?? '') ? 'number' : 'text'}
             {...(field.type === 'checkbox' ? { checked: Boolean(values[field.name]) } : { value: String(values[field.name]) })}
             required={field.required} min={field.type === 'decimal' ? .01 : field.min} max={field.type === 'decimal' ? 99999999.99 : field.max}
             step={['datetime', 'float'].includes(field.type ?? '') ? 'any' : field.type === 'decimal' ? '.01' : '1'} maxLength={field.maxLength}
+            autoComplete={field.type === 'password' ? 'new-password' : undefined}
             dir={['datetime', 'integer', 'float', 'decimal'].includes(field.type ?? '') ? 'ltr' : undefined}
             onChange={event => setValues({ ...values, [field.name]: field.type === 'checkbox' ? event.target.checked : event.target.value })} />}
         {field.hint && <p className="field-hint">{field.hint}</p>}

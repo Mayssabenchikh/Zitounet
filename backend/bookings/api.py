@@ -11,9 +11,12 @@ from .serializers import (
     BookingCreateSerializer, BookingFilterSerializer, BookingReasonSerializer, BookingSerializer,
     CancelSerializer, FinishSerializer, HistorySerializer, NotificationSerializer, OperationSerializer,
     RescheduleSerializer, IndicatorFilterSerializer, AlternativeSerializer,
+    WaitlistCreateSerializer, WaitlistSerializer, ValidateProposalSerializer,
 )
 from .statistics import compteurs, indicateurs
 from .alternatives import proposer_alternative
+from .replan_proposals import valider_proposition_replanification
+from .waitlist import annuler_liste_attente, listes_attente_visibles, rejoindre_liste_attente
 
 
 def filtered_bookings(request):
@@ -54,6 +57,8 @@ class BookingActionView(PrivateAPIView):
             "annuler": (services.annuler_reservation, CancelSerializer),
             "a-replanifier": (services.signaler_replanification, BookingReasonSerializer),
             "replanifier": (services.replanifier_reservation, RescheduleSerializer),
+            "retard": (services.signaler_retard, CancelSerializer),
+            "absent": (services.signaler_absence, CancelSerializer),
             "demarrer": (services.demarrer_trituration, InputSerializer),
             "terminer": (services.terminer_trituration, FinishSerializer),
         }[action]
@@ -112,3 +117,29 @@ class AlternativeView(PrivateAPIView):
         get_object_or_404(visible_bookings(request.user), pk=pk)
         notice = proposer_alternative(auteur=request.user, reservation_id=pk, **validated(AlternativeSerializer, request))
         return Response(NotificationSerializer(notice).data)
+
+
+class ValidateProposalView(PrivateAPIView):
+    def post(self, request, pk):
+        get_object_or_404(visible_bookings(request.user), pk=pk)
+        booking = valider_proposition_replanification(
+            auteur=request.user, reservation_id=pk, **validated(ValidateProposalSerializer, request),
+        )
+        return Response(BookingSerializer(booking, context={"request": request}).data)
+
+
+class WaitlistListView(PrivateAPIView):
+    def get(self, request):
+        return paginated(request, listes_attente_visibles(request.user).order_by("created_at", "pk"), WaitlistSerializer)
+
+    def post(self, request):
+        entry = rejoindre_liste_attente(agriculteur=request.user, **validated(WaitlistCreateSerializer, request))
+        return Response(WaitlistSerializer(entry).data, status=201)
+
+
+class WaitlistCancelView(PrivateAPIView):
+    def post(self, request, pk):
+        entry = annuler_liste_attente(
+            agriculteur=request.user, entree_id=pk, **validated(CancelSerializer, request),
+        )
+        return Response(WaitlistSerializer(entry).data)

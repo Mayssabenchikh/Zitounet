@@ -7,7 +7,7 @@ import { ResourceForm } from './workspace'
 import type { AlternativeProposal } from './types'
 
 export function proposalHref(proposal: Partial<AlternativeProposal>) {
-  return `/huileries?${new URLSearchParams({ huilerie: String(proposal.huilerie_id),
+  return `/huileries/${proposal.huilerie_id}?${new URLSearchParams({
     quantite: proposal.quantite_kg ?? '', debut: proposal.debut_prevu ?? '' })}`
 }
 

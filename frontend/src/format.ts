@@ -10,6 +10,20 @@ export function date(value: string, language: string) {
   }).format(new Date(value))
 }
 
+export function timeOfDay(value: string, language: string) {
+  return new Intl.DateTimeFormat(locales[language] ?? 'fr-TN', {
+    timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(value))
+}
+
+/** Minutes since midnight in Africa/Tunis. */
+export function tunisDayMinutes(value: string) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(value)).map(part => [part.type, part.value]))
+  return Number(parts.hour) * 60 + Number(parts.minute)
+}
+
 function tunisParts(value: Date) {
   return Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit',

@@ -1,5 +1,6 @@
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.views import APIView
+
+from core.pagination import ConfigurablePagination
 
 
 class PrivateAPIView(APIView):
@@ -12,7 +13,7 @@ class PrivateAPIView(APIView):
 
 
 def paginated(request, queryset, serializer):
-    pagination = PageNumberPagination()
+    pagination = ConfigurablePagination()
     rows = pagination.paginate_queryset(queryset, request)
     return pagination.get_paginated_response(serializer(rows, many=True, context={"request": request}).data)
 

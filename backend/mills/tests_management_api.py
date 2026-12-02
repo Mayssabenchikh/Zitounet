@@ -1,9 +1,12 @@
 from datetime import timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APIClient
 
 from bookings.tests import BookingFixtures
@@ -44,6 +47,27 @@ class ManagementAPITests(BookingFixtures, TestCase):
         self.assertEqual(self.client.get(f"/api/huileries/{pk}/").status_code, 200)
         self.assertEqual(self.client.patch(self.base, {"proprietaire_id": self.other_owner.pk}, format="json").status_code, 400)
         self.assertEqual(self.client.delete(self.base).status_code, 405)
+
+    @override_settings(MEDIA_ROOT="/tmp/zitounet-test-media")
+    def test_owner_can_upload_mill_photo_and_list_exposes_photo_url(self):
+        def jpeg(name):
+            buffer = BytesIO()
+            Image.new("RGB", (48, 48), color=(70, 110, 40)).save(buffer, format="JPEG")
+            return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/jpeg")
+
+        response = self.client.post(self.base + "photo/", {"photo": jpeg("huilerie.jpg")}, format="multipart")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["photo_url"])
+        self.mill.refresh_from_db()
+        self.assertTrue(bool(self.mill.photo))
+        listed = self.client.get("/api/gestion/huileries/")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.data["results"][0]["photo_url"], response.data["photo_url"])
+        self.client.force_authenticate(self.other_owner)
+        self.assertEqual(
+            self.client.post(self.base + "photo/", {"photo": jpeg("autre.jpg")}, format="multipart").status_code,
+            404,
+        )
 
     def test_archive_preserves_history_and_reschedules_future_bookings(self):
         booking = self.book()
@@ -139,7 +163,34 @@ class ManagementAPITests(BookingFixtures, TestCase):
     def test_members_only_owner_can_list_grant_revoke_and_transfer(self):
         self.client.force_authenticate(self.manager)
         self.assertEqual(self.client.get(self.base + "membres/").status_code, 403)
+        self.assertEqual(self.client.get(self.base + "agents-disponibles/").status_code, 403)
         self.client.force_authenticate(self.owner)
+        agents = self.client.get(self.base + "agents-disponibles/")
+        self.assertEqual(agents.status_code, 200)
+        self.assertEqual(agents.data["count"], 2)
+        self.assertTrue(any(item["id"] == self.agent.pk and item["username"] == self.agent.username and item["deja_habilite"]
+                           for item in agents.data["results"]))
+        created = self.client.post("/api/gestion/agents/", {
+            "username": "nouvel-agent-huilerie", "email": "nouvel-agent@example.test",
+            "password": "Agent-password-928!",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["username"], "nouvel-agent-huilerie")
+        self.assertTrue(get_user_model().objects.filter(username="nouvel-agent-huilerie", role="agent", is_active=True).exists())
+        detail = self.client.get(f"/api/gestion/agents/{created.data['id']}/")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.data["username"], "nouvel-agent-huilerie")
+        updated = self.client.patch(f"/api/gestion/agents/{created.data['id']}/", {
+            "first_name": "Nouvel", "last_name": "Agent", "phone_number": "+21620000000",
+        }, format="json")
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["first_name"], "Nouvel")
+        self.assertEqual(updated.data["phone_number"], "+21620000000")
+        deactivated = self.client.post(f"/api/gestion/agents/{created.data['id']}/desactiver/", {}, format="json")
+        self.assertEqual(deactivated.status_code, 200)
+        self.assertFalse(get_user_model().objects.get(pk=created.data["id"]).is_active)
+        self.assertEqual(self.client.get("/api/gestion/agents/").data["count"],
+                         get_user_model().objects.filter(role="agent", is_active=True).count())
         response = self.client.post(self.base + "membres/", {"utilisateur_id": self.agent.pk, "role_local": "agent", "peut_signaler_panne": True}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get(self.base + "membres/").data["count"], 2)

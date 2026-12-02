@@ -1,16 +1,36 @@
 {
   "checkTitle": "A time slot for your harvest",
+  "deskResultsTitle": "Available slots",
   "quantity": "Estimated quantity (kg)",
   "start": "Preferred start — Tunisia time",
   "check": "Check this time slot",
   "checking": "Checking the time slot…",
   "available": "Time slot available",
   "unavailable": "No line is available at this time",
+  "saturated": "Mill saturated for this slot",
+  "saturatedHelp": "Not enough capacity — try another date or time.",
   "noLines": "This olive mill has no active processing line.",
   "duration": "{{amount}} min, including preparation",
   "interval": "From {{start}} to {{end}}",
-  "notReserved": "Availability may change. This check does not create a booking.",
+  "notReserved": "Check only — no booking created.",
   "invalidQuantity": "Enter a positive quantity with at most two decimal places.",
   "invalidDate": "Choose a future date and time in Tunisia time.",
-  "forQuantity": "Availability check for {{amount}} kg"
+  "forQuantity": "Availability check for {{amount}} kg",
+  "stepsLabel": "Booking steps",
+  "stepQuantity": "Quantity",
+  "stepCheck": "Capacity",
+  "stepRequest": "Request",
+  "capacityHint": "Declared mill capacity: {{amount}} kg/h (all active lines).",
+  "joinWaitlist": "Join the waitlist",
+  "waitlistJoined": "You are on the waitlist for this day and line.",
+  "reasons": {
+    "outside_opening": "Outside declared opening hours.",
+    "mill_closed": "The mill is closed for this slot.",
+    "line_unavailable": "The line is unavailable (breakdown or maintenance).",
+    "slot_conflict": "This slot is already booked — capacity is saturated.",
+    "inactive_line": "This line is inactive.",
+    "inactive_mill": "This mill is not active.",
+    "invalid_duration": "Invalid processing duration for this quantity.",
+    "operation_overrun": "An operation already overruns its schedule; the line is blocked."
+  }
 }

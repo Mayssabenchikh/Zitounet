@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { confirmPasswordReset, getSession, requestPasswordReset } from '../../api'
 import { useAuth } from '../../Auth'
 import AuthLayout from '../../layouts/AuthLayout'
+import { Icon } from '../../Visuals'
 
 export default function PasswordResetPage({ confirm = false }: { confirm?: boolean }) {
   const { t, i18n } = useTranslation(['portal', 'auth', 'common'])
@@ -54,13 +55,28 @@ export default function PasswordResetPage({ confirm = false }: { confirm?: boole
     {!invalidLink && !(confirm && done) && <form onSubmit={submit} aria-label={t(confirm ? 'resetTitle' : 'forgotPassword')}>
       <fieldset disabled={busy}>
         {!confirm ? <><label htmlFor="reset-email">{t('auth:email')}</label><input id="reset-email" type="email" required maxLength={254} autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} /></> : <>
-          <label htmlFor="reset-password">{t('newPassword')}</label><div className="password-control"><input id="reset-password" type={showPassword ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={password} onChange={event => setPassword(event.target.value)} />
-            <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{t(showPassword ? 'hidePassword' : 'showPassword')}</button></div>
-          <p className="field-hint">{t('auth:passwordHelp')}</p><label htmlFor="reset-confirmation">{t('confirmPassword')}</label>
-          <input id="reset-confirmation" type={showPassword ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+          <label htmlFor="reset-password">{t('newPassword')}</label>
+          <div className="password-control">
+            <input id="reset-password" type={showPassword ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={password} onChange={event => setPassword(event.target.value)} />
+            <button type="button" aria-pressed={showPassword}
+              aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
+              onClick={() => setShowPassword(!showPassword)}>
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+            </button>
+          </div>
+          <p className="field-hint">{t('auth:passwordHelp')}</p>
+          <label htmlFor="reset-confirmation">{t('confirmPassword')}</label>
+          <div className="password-control">
+            <input id="reset-confirmation" type={showPassword ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+            <button type="button" aria-pressed={showPassword}
+              aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
+              onClick={() => setShowPassword(!showPassword)}>
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+            </button>
+          </div>
         </>}
         {error && <p role="alert" className="error">{error}</p>}
-        <button className="primary-button">{t(busy ? 'common:loading' : confirm ? 'resetSubmit' : 'resetSend')}</button>
+        <button className="primary-button auth-submit-button">{t(busy ? 'common:loading' : confirm ? 'resetSubmit' : 'resetSend')}</button>
       </fieldset>
     </form>}
     {confirm && !done && <p className="auth-alternate"><Link to="/mot-de-passe-oublie">{t('resetNewLink')}</Link></p>}

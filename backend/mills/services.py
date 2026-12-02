@@ -64,6 +64,28 @@ def _fields(changes, allowed):
         error("invalid_fields", _("Certains champs ne sont pas modifiables par cette action."))
 
 
+def mettre_a_jour_photo_huilerie(*, auteur, huilerie_id, photo):
+    """Remplace la photo d’une huilerie (JPEG/PNG/WebP, 2 Mo max)."""
+    actor = active_user(auteur)
+    allowed = {"image/jpeg", "image/png", "image/webp"}
+    if photo is None:
+        error("photo_required", _("Une photo est requise."))
+    content_type = getattr(photo, "content_type", "") or ""
+    if content_type not in allowed:
+        error("invalid_photo", _("Formats acceptés : JPEG, PNG ou WebP."))
+    size = getattr(photo, "size", 0) or 0
+    if size <= 0 or size > 2 * 1024 * 1024:
+        error("invalid_photo_size", _("La photo doit faire au maximum 2 Mo."))
+    with transaction.atomic():
+        mill = lock_mill(huilerie_id)
+        _require(can_manage_mill(actor, mill) and mill.statut != Huilerie.Statut.ARCHIVEE)
+        if mill.photo:
+            mill.photo.delete(save=False)
+        mill.photo = photo
+        mill.save(update_fields=["photo"])
+        return mill
+
+
 def _owner(user_id):
     try:
         return get_user_model().objects.get(pk=identifier(user_id), role="proprietaire", is_active=True)
@@ -90,10 +112,14 @@ def _covered(mill, booking, now):
 
 def _impact(mill, actor, reason, *, line_ids=None, period=None, openings=False,
             ongoing=True, incident=None):
-    """L'appelant détient déjà les verrous huilerie/lignes, avant les réservations."""
+    """L'appelant détient déjà les verrous huilerie/lignes, avant les réservations.
+
+    Les réservations futures passent à a_replanifier sans notifier l'agriculteur :
+    les propositions sont générées après commit, puis le propriétaire valide.
+    """
     now = timezone.now()
     bookings = Reservation.objects.filter(
-        ligne__huilerie=mill, statut__in=["en_attente", "confirmee", "en_cours"],
+        ligne__huilerie=mill, statut__in=["en_attente", "confirmee", "en_retard", "en_cours"],
     ).filter(Q(fin_prevue__gt=now) | Q(statut="en_cours"))
     if line_ids is not None:
         bookings = bookings.filter(ligne_id__in=line_ids)
@@ -103,6 +129,7 @@ def _impact(mill, actor, reason, *, line_ids=None, period=None, openings=False,
         if start <= now < end:
             overlap |= Q(statut="en_cours")
         bookings = bookings.filter(overlap)
+    impacted = []
     for booking in bookings.select_for_update(of=("self",)).order_by("pk"):
         if _expire(booking, now):
             continue
@@ -113,7 +140,18 @@ def _impact(mill, actor, reason, *, line_ids=None, period=None, openings=False,
                 notifier_incident_en_cours(booking, mill, reason, incident)
         else:
             _change(booking, "a_replanifier", actor, reason,
-                    indisponibilite=incident, expire_le=None)
+                    indisponibilite=incident, expire_le=None, notify=False)
+            impacted.append(booking.pk)
+    if impacted:
+        incident_id = incident.pk if incident is not None else None
+        ids = list(impacted)
+
+        def _after_commit():
+            from bookings.replan_proposals import generer_propositions_impact
+            generer_propositions_impact(ids, indisponibilite_id=incident_id)
+
+        transaction.on_commit(_after_commit)
+    return impacted
 
 
 def creer_huilerie(*, auteur, nom, adresse, gouvernorat, telephone="", proprietaire_id=None):
@@ -204,6 +242,91 @@ def habiliter_membre(*, auteur, huilerie_id, utilisateur_id, role_local, peut_si
                       "peut_signaler_panne": peut_signaler_panne},
         )
         return membership
+
+
+def creer_compte_agent(*, auteur, username, email, password, first_name="", last_name="", phone_number=""):
+    """Le propriétaire ou l'administrateur crée un compte agent actif (hors fiche huilerie)."""
+    from accounts.services import register_account
+
+    actor = active_user(auteur)
+    _require(is_admin(actor) or actor.role == "proprietaire")
+    return register_account(
+        username=_text(username, 150),
+        email=email,
+        password=password,
+        first_name=_text(first_name, 150, required=False),
+        last_name=_text(last_name, 150, required=False),
+        phone_number=_text(phone_number, 20, required=False),
+        role="agent",
+        is_active=True,
+    )
+
+
+def _active_agent(*, auteur, agent_id):
+    actor = active_user(auteur)
+    _require(is_admin(actor) or actor.role == "proprietaire")
+    try:
+        return get_user_model().objects.select_for_update().get(
+            pk=identifier(agent_id), role="agent", is_active=True,
+        )
+    except get_user_model().DoesNotExist:
+        error("agent_not_found", _("Compte agent introuvable."))
+
+
+def consulter_compte_agent(*, auteur, agent_id):
+    actor = active_user(auteur)
+    _require(is_admin(actor) or actor.role == "proprietaire")
+    try:
+        return get_user_model().objects.get(pk=identifier(agent_id), role="agent", is_active=True)
+    except get_user_model().DoesNotExist:
+        error("agent_not_found", _("Compte agent introuvable."))
+
+
+def modifier_compte_agent(*, auteur, agent_id, **changes):
+    """Met à jour le profil d’un agent ; mot de passe optionnel."""
+    from accounts.services import _email_available, unique_account
+    from django.contrib.auth.password_validation import validate_password
+
+    allowed = {"username", "email", "first_name", "last_name", "phone_number", "password"}
+    unknown = set(changes) - allowed
+    if unknown:
+        error("invalid_fields", _("Champs non autorisés."))
+    with unique_account():
+        with transaction.atomic():
+            agent = _active_agent(auteur=auteur, agent_id=agent_id)
+            updates = []
+            if "username" in changes:
+                agent.username = _text(changes["username"], 150)
+                updates.append("username")
+            if "email" in changes:
+                agent.email = _email_available(changes["email"], agent.pk)
+                updates.append("email")
+            if "first_name" in changes:
+                agent.first_name = _text(changes["first_name"], 150, required=False)
+                updates.append("first_name")
+            if "last_name" in changes:
+                agent.last_name = _text(changes["last_name"], 150, required=False)
+                updates.append("last_name")
+            if "phone_number" in changes:
+                agent.phone_number = _text(changes["phone_number"], 20, required=False)
+                updates.append("phone_number")
+            if changes.get("password"):
+                validate_password(changes["password"], agent)
+                agent.set_password(changes["password"])
+                updates.append("password")
+            if updates:
+                agent.save(update_fields=updates)
+            return agent
+
+
+def desactiver_compte_agent(*, auteur, agent_id):
+    """Désactive un compte agent et retire ses habilitations actives (données conservées)."""
+    with transaction.atomic():
+        agent = _active_agent(auteur=auteur, agent_id=agent_id)
+        agent.is_active = False
+        agent.save(update_fields=["is_active"])
+        HuilerieMembre.objects.filter(utilisateur=agent, active=True).update(active=False)
+        return agent
 
 
 def revoquer_membre(*, auteur, huilerie_id, utilisateur_id):

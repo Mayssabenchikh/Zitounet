@@ -249,7 +249,8 @@ class IncidentTests(MillFixtures, TestCase):
     def test_breakdown_preserves_history_replans_and_notifies(self):
         booking = self.book()
         self.confirm(booking)
-        incident = self.incident()
+        with self.captureOnCommitCallbacks(execute=True):
+            incident = self.incident()
         booking.refresh_from_db()
         self.assertEqual(booking.statut, "a_replanifier")
         self.assertIsNone(booking.expire_le)
@@ -258,9 +259,11 @@ class IncidentTests(MillFixtures, TestCase):
         self.assertEqual(history.ancien_statut, "confirmee")
         self.assertEqual(history.auteur, self.owner)
         self.assertEqual(history.motif, "Moteur en panne")
-        notice = booking.notifications.get(code="panne")
+        # S3 : pas de notif agriculteur immédiate ; proposition au propriétaire.
+        self.assertFalse(booking.notifications.filter(code="panne", destinataire=self.farmer).exists())
+        notice = booking.notifications.get(code="proposition_replanification")
+        self.assertEqual(notice.destinataire, self.owner)
         self.assertEqual(notice.indisponibilite, incident)
-        self.assertEqual(notice.destinataire, self.farmer)
         self.assertEqual(self.available()["code"], "line_unavailable")
 
     def test_other_lines_and_nonoverlapping_bookings_are_unchanged(self):
@@ -324,14 +327,15 @@ class IncidentTests(MillFixtures, TestCase):
 
     def test_future_incident_is_cancelled_without_automatic_reconfirmation(self):
         booking = self.book()
-        incident = self.incident()
+        with self.captureOnCommitCallbacks(execute=True):
+            incident = self.incident()
         with self.assertRaises(ValidationError):
             resoudre_indisponibilite(auteur=self.owner, indisponibilite_id=incident.pk, resolution="Réparé")
         annuler_indisponibilite(auteur=self.owner, indisponibilite_id=incident.pk, motif="Erreur de planning")
         self.assertTrue(self.available()["disponible"])
         booking.refresh_from_db()
         self.assertEqual(booking.statut, "a_replanifier")
-        self.assertEqual(booking.notifications.count(), 1)
+        self.assertTrue(booking.notifications.filter(code="proposition_replanification").exists())
 
     def test_started_incident_cannot_be_cancelled_and_repair_cannot_be_repeated(self):
         incident = self.incident(debut=timezone.now() - timedelta(minutes=1))
@@ -342,18 +346,25 @@ class IncidentTests(MillFixtures, TestCase):
             resoudre_indisponibilite(auteur=self.owner, indisponibilite_id=incident.pk, resolution="Réparé")
 
     def test_extension_replans_newly_affected_bookings(self):
-        incident = self.incident()
+        with self.captureOnCommitCallbacks(execute=True):
+            incident = self.incident()
         booking = self.book(debut_prevu=self.start + timedelta(hours=3))
-        prolonger_indisponibilite(auteur=self.owner, indisponibilite_id=incident.pk,
-                                 fin=self.start + timedelta(hours=5))
+        with self.captureOnCommitCallbacks(execute=True):
+            prolonger_indisponibilite(auteur=self.owner, indisponibilite_id=incident.pk,
+                                     fin=self.start + timedelta(hours=5))
         booking.refresh_from_db()
         self.assertEqual(booking.statut, "a_replanifier")
-        self.assertEqual(booking.notifications.get().indisponibilite, incident)
+        self.assertEqual(
+            booking.notifications.filter(code="proposition_replanification").latest("pk").indisponibilite,
+            incident,
+        )
 
     def test_incident_history_and_notifications_are_atomic(self):
         booking = self.book()
         self.confirm(booking)
-        with patch("bookings.notifications.notifier", side_effect=RuntimeError("failure")):
+        # S3 : la transition silencieuse n'appelle plus notifier ; on force l'échec
+        # sur l'écriture d'historique pour vérifier l'atomicité de l'impact.
+        with patch("bookings.services._history", side_effect=RuntimeError("failure")):
             with self.assertRaises(RuntimeError):
                 self.incident()
         booking.refresh_from_db()

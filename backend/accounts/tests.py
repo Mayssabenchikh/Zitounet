@@ -156,10 +156,68 @@ class AuthenticationAPITests(TestCase):
         self.assertEqual(self.client.get("/api/auth/utilisateurs/").status_code, 403)
         self.user.role = "admin"
         self.user.save()
+        other = get_user_model().objects.create_user(
+            username="listed-user", email="listed@example.test", password="Admin-create-94721!",
+        )
         response = self.client.get("/api/auth/utilisateurs/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], other.pk)
+        self.assertNotIn(self.user.pk, [row["id"] for row in response.data["results"]])
         self.assertNotIn("password", response.content.decode())
+
+    def test_admin_can_create_user_with_any_role(self):
+        self.user.role = "admin"
+        self.user.save(update_fields=["role"])
+        self.client.force_authenticate(self.user)
+        for role in ["agriculteur", "proprietaire", "agent", "admin"]:
+            response = self.client.post("/api/auth/utilisateurs/", {
+                "username": f"created-{role}",
+                "email": f"created-{role}@example.test",
+                "password": "Admin-create-94721!",
+                "role": role,
+                "first_name": "Créé",
+                "last_name": role.title(),
+            }, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(response.data["role"], role)
+            self.assertNotIn("password", response.data)
+            created = get_user_model().objects.get(username=f"created-{role}")
+            self.assertEqual(created.role, role)
+            self.assertTrue(created.is_active)
+
+    def test_non_admin_cannot_create_user_via_directory(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.post("/api/auth/utilisateurs/", {
+            "username": "blocked-user",
+            "email": "blocked@example.test",
+            "password": "Admin-create-94721!",
+            "role": "agent",
+        }, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(get_user_model().objects.filter(username="blocked-user").exists())
+
+    def test_admin_can_deactivate_reactivate_and_delete_users(self):
+        self.user.role = "admin"
+        self.user.save(update_fields=["role"])
+        self.client.force_authenticate(self.user)
+        target = get_user_model().objects.create_user(
+            username="to-archive", email="to-archive@example.test", password="Admin-create-94721!",
+            role="agent",
+        )
+        deactivated = self.client.post(f"/api/auth/utilisateurs/{target.pk}/desactiver/", {}, format="json")
+        self.assertEqual(deactivated.status_code, 200)
+        self.assertFalse(deactivated.data["is_active"])
+        self.assertEqual(self.client.get("/api/auth/utilisateurs/").data["count"], 0)
+        self.assertEqual(self.client.get("/api/auth/utilisateurs/?archives=true").data["count"], 1)
+        reactivated = self.client.post(f"/api/auth/utilisateurs/{target.pk}/reactiver/", {}, format="json")
+        self.assertEqual(reactivated.status_code, 200)
+        self.assertTrue(reactivated.data["is_active"])
+        self.client.post(f"/api/auth/utilisateurs/{target.pk}/desactiver/", {}, format="json")
+        deleted = self.client.post(f"/api/auth/utilisateurs/{target.pk}/supprimer/", {}, format="json")
+        self.assertEqual(deleted.status_code, 204)
+        self.assertFalse(get_user_model().objects.filter(pk=target.pk).exists())
+        self.assertEqual(self.client.post(f"/api/auth/utilisateurs/{self.user.pk}/desactiver/", {}, format="json").status_code, 400)
 
     def test_staff_flag_does_not_grant_business_admin_and_superuser_does(self):
         self.client.force_authenticate(self.user)

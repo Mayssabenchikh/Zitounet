@@ -19,6 +19,9 @@ class HuilerieAdmin(admin.ModelAdmin):
     list_filter = ("statut", "gouvernorat", "origine_donnees")
     search_fields = ("nom", "adresse", "gouvernorat", "telephone")
     raw_id_fields = ("proprietaire",)
+    fields = ("nom", "adresse", "gouvernorat", "telephone", "photo", "statut", "proprietaire",
+              "origine_donnees", "position", "archivee_le", "created_at")
+    readonly_fields = ("created_at",)
     inlines = [LigneInline, MembreInline]
 
 

@@ -1,18 +1,20 @@
+from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from rest_framework.response import Response
 
-from accounts.permissions import can_manage_members
+from accounts.permissions import can_manage_members, is_admin
 from core.serializers import InputSerializer
 from core.validation import error
 from core.views import PrivateAPIView, paginated, validated
 from . import services
 from .access import operational_mills
 from .management_serializers import (
-    ExtendSerializer, IncidentInputSerializer, IncidentSerializer, LineCreateSerializer, LineInputSerializer, LineSerializer,
+    AssignableAgentSerializer, CreateMillAgentSerializer, CreatedAgentSerializer, ExtendSerializer,
+    IncidentInputSerializer, IncidentSerializer, LineCreateSerializer, LineInputSerializer, LineSerializer,
     ManagedMillSerializer, MemberInputSerializer, MemberSerializer, MillCreateSerializer, MillPatchSerializer,
-    OpeningInputSerializer, OpeningPatchSerializer, OpeningSerializer, OwnerInputSerializer,
-    ReasonSerializer, ResolutionSerializer,
+    OpeningInputSerializer, OpeningPatchSerializer, OpeningSerializer, OwnerInputSerializer, ReasonSerializer,
+    ResolutionSerializer, UpdateMillAgentSerializer,
 )
 from .models import HuilerieMembre, Indisponibilite, LigneTrituration, PlageOuverture
 
@@ -54,6 +56,17 @@ class ArchiveMillView(PrivateAPIView):
         mill_for(request.user, pk)
         validated(InputSerializer, request)
         mill = services.archiver_huilerie(auteur=request.user, huilerie_id=pk)
+        return Response(ManagedMillSerializer(mill, context={"request": request}).data)
+
+
+class MillPhotoView(PrivateAPIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, pk):
+        mill_for(request.user, pk)
+        mill = services.mettre_a_jour_photo_huilerie(
+            auteur=request.user, huilerie_id=pk, photo=request.FILES.get("photo"),
+        )
         return Response(ManagedMillSerializer(mill, context={"request": request}).data)
 
 
@@ -152,13 +165,82 @@ class MemberListView(PrivateAPIView):
 
     def get(self, request, pk):
         mill = self.check(request.user, pk)
-        return paginated(request, HuilerieMembre.objects.filter(huilerie=mill).order_by("pk"), MemberSerializer)
+        return paginated(
+            request,
+            HuilerieMembre.objects.filter(huilerie=mill).select_related("utilisateur").order_by("-active", "pk"),
+            MemberSerializer,
+        )
 
     def post(self, request, pk):
         self.check(request.user, pk)
         member = services.habiliter_membre(auteur=request.user, huilerie_id=pk,
                                            **validated(MemberInputSerializer, request))
         return Response(MemberSerializer(member).data)
+
+
+class AssignableAgentListView(MemberListView):
+    """Agents existants (username) rattachables à une huilerie."""
+
+    def get(self, request, pk):
+        mill = self.check(request.user, pk)
+        linked = set(
+            HuilerieMembre.objects.filter(huilerie=mill, active=True).values_list("utilisateur_id", flat=True)
+        )
+        agents = (
+            get_user_model().objects.filter(is_active=True, role="agent")
+            .exclude(pk=mill.proprietaire_id)
+            .order_by("username")
+        )
+        payload = [
+            {"id": agent.pk, "username": agent.username, "deja_habilite": agent.pk in linked}
+            for agent in agents
+        ]
+        return Response({"count": len(payload), "results": AssignableAgentSerializer(payload, many=True).data})
+
+
+class AgentAccountView(PrivateAPIView):
+    """Création / liste des comptes agents — propriétaire ou administrateur (sidebar)."""
+
+    def _require_owner(self, user):
+        if not (is_admin(user) or user.role == "proprietaire"):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+
+    def get(self, request):
+        self._require_owner(request.user)
+        agents = get_user_model().objects.filter(is_active=True, role="agent").order_by("username")
+        return paginated(request, agents, CreatedAgentSerializer)
+
+    def post(self, request):
+        self._require_owner(request.user)
+        agent = services.creer_compte_agent(auteur=request.user, **validated(CreateMillAgentSerializer, request))
+        return Response(CreatedAgentSerializer(agent).data, status=201)
+
+
+class AgentDetailView(PrivateAPIView):
+    def get(self, request, pk):
+        if not (is_admin(request.user) or request.user.role == "proprietaire"):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        agent = services.consulter_compte_agent(auteur=request.user, agent_id=pk)
+        return Response(CreatedAgentSerializer(agent).data)
+
+    def patch(self, request, pk):
+        if not (is_admin(request.user) or request.user.role == "proprietaire"):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        agent = services.modifier_compte_agent(
+            auteur=request.user, agent_id=pk, **validated(UpdateMillAgentSerializer, request, partial=True),
+        )
+        return Response(CreatedAgentSerializer(agent).data)
+
+
+class AgentDeactivateView(PrivateAPIView):
+    http_method_names = ["post", "options"]
+
+    def post(self, request, pk):
+        if not (is_admin(request.user) or request.user.role == "proprietaire"):
+            error("permission_denied", _("Vous n'êtes pas autorisé à effectuer cette action."))
+        validated(InputSerializer, request)
+        agent = services.desactiver_compte_agent(auteur=request.user, agent_id=pk)
+        return Response(CreatedAgentSerializer(agent).data)
 
 
 class MemberRemoveView(MemberListView):

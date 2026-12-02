@@ -1,8 +1,11 @@
 from django.urls import path
 
-from .api import (ActivationConfirmView, ActivationRequestView, AdminUserListView, LoginView, LogoutView,
-                  PasswordView, ProfileView, RegisterView, SessionView)
-from .api import PasswordResetConfirmView, PasswordResetRequestView
+from .api import (
+    ActivationConfirmView, ActivationRequestView, AdminUserDeactivateView, AdminUserDeleteView,
+    AdminUserDetailView, AdminUserListView, AdminUserReactivateView, LoginView, LogoutView,
+    PasswordResetConfirmView, PasswordResetRequestView, PasswordView, ProfileView, RegisterView,
+    SessionView,
+)
 
 urlpatterns = [
     path("session/", SessionView.as_view()),
@@ -16,4 +19,8 @@ urlpatterns = [
     path("mot-de-passe-oublie/", PasswordResetRequestView.as_view()),
     path("reinitialiser-mot-de-passe/", PasswordResetConfirmView.as_view()),
     path("utilisateurs/", AdminUserListView.as_view()),
+    path("utilisateurs/<int:pk>/", AdminUserDetailView.as_view()),
+    path("utilisateurs/<int:pk>/desactiver/", AdminUserDeactivateView.as_view()),
+    path("utilisateurs/<int:pk>/reactiver/", AdminUserReactivateView.as_view()),
+    path("utilisateurs/<int:pk>/supprimer/", AdminUserDeleteView.as_view()),
 ]
