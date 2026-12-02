@@ -51,7 +51,7 @@ class BrowserJourneyTests(BookingFixtures, LiveServerTestCase):
                       "operationBooking": operation_booking.pk,
                       "start": timezone.localtime(self.start).strftime("%Y-%m-%dT%H:%M")}
             if os.environ.get("ZITOUNET_CAPTURE_PREVIEWS") == "1":
-                config["screenshots"] = str(Path(__file__).resolve().parents[2] / "docs/previews/portal")
+                config["screenshots"] = str(Path(__file__).resolve().parents[2] / "artifacts/previews/portal")
             driver = Path(__file__).resolve().parents[2] / "scripts/browser_journey.mjs"
             process = subprocess.Popen([shutil.which("node"), str(driver)], text=True, stdin=subprocess.PIPE,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
