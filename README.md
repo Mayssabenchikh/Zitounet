@@ -97,35 +97,12 @@ cd backend
 ../.venv/bin/python manage.py seed_demo --date 2027-01-15 --localiser
 ```
 
-## Lancer les tests
-
-Depuis la racine (base de **test temporaire** PostGIS, pas la base de développement) :
-
-```bash
-# Traductions + tests React + build + suite Django/PostGIS
-.venv/bin/python scripts/check_quality.py
-
-# Idem + parcours Chrome/Chromium réel
-.venv/bin/python scripts/check_quality.py --browser
-```
-
-Séparé :
-
-```bash
-# Backend seul
-.venv/bin/python scripts/test_postgres.py test --noinput -v 1
-
-# Frontend seul
-cd frontend && npm test && npm run build
-```
-
 ## Structure
 
 ```
 ZitouNet/
-├── backend/          # Django, API REST, GeoDjango/PostGIS
-├── frontend/         # React (Vite), i18n FR/AR/EN
-└── scripts/          # Qualité, tests PostgreSQL isolés, parcours navigateur
+├── backend/     # Django, API REST, GeoDjango/PostGIS
+└── frontend/    # React (Vite), i18n FR/AR/EN
 ```
 
 ## Rôles (aperçu)

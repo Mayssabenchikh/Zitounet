@@ -18,9 +18,8 @@ Proxy : `/api`, `/admin`, `/static` → Django. Autre port API :
 ZITOUNET_API_TARGET=http://127.0.0.1:8001 npm run dev
 ```
 
-## Tests et build
+## Build
 
 ```bash
-npm test
 npm run build
 ```

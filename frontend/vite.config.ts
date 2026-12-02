@@ -1,6 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
-import { loadEnv } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
@@ -11,5 +10,4 @@ export default defineConfig(({ mode }) => ({
       target: loadEnv(mode, '.', 'ZITOUNET_').ZITOUNET_API_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false,
     }])),
   },
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], css: true },
 }))
