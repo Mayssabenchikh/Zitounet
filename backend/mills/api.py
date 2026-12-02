@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from bookings.services import verifier_disponibilite_ligne
 from .geography import definir_localisation, rechercher_huileries
 from .models import Huilerie
+from .gemini import enrichir_recommandations
 from .recommendations import RecommendationService
 from .calendar import rechercher_creneaux
 from .serializers import (
@@ -48,7 +49,15 @@ class HuilerieRecommendationsView(PublicReadView):
     def post(self, request):
         data = RecommendationRequestSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        result = RecommendationService.recommander(**data.validated_data)
+        values = data.validated_data
+        contexte = values.pop("contexte", "saturation")
+        result = RecommendationService.recommander(**values)
+        result.update(enrichir_recommandations(
+            result["recommandations"],
+            quantite_kg=values["quantite_kg"],
+            debut_prevu=values["debut_prevu"],
+            contexte=contexte,
+        ))
         for item in result["recommandations"]:
             item["huilerie"] = HuilerieCarteSerializer(item["huilerie"]).data
         response = Response(result)

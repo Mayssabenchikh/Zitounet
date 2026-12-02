@@ -80,6 +80,7 @@ class RecommendationRequestSerializer(GPSRequestSerializer, AvailabilityRequestS
     attente_max_minutes = StrictIntegerField(default=180, min_value=0, max_value=10080)
     huilerie_initiale_id = StrictIntegerField(required=False, min_value=1, max_value=9223372036854775807)
     limite = StrictIntegerField(default=5, min_value=1, max_value=20)
+    contexte = serializers.ChoiceField(choices=["saturation", "panne"], default="saturation", required=False)
 
     def validate_rayon_km(self, value):
         return valider_rayon(value)

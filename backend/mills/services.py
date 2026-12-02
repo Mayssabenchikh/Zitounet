@@ -110,12 +110,32 @@ def _covered(mill, booking, now):
     ).exists()
 
 
+def _interrupt_ongoing_operation(booking, *, now, reason):
+    """Clôture l'opération ouverte sans effacer le début réel déjà enregistré."""
+    from bookings.models import OperationTrituration
+
+    try:
+        operation = OperationTrituration.objects.select_for_update().get(reservation=booking)
+    except OperationTrituration.DoesNotExist:
+        return
+    if operation.fin_reelle is not None:
+        return
+    if operation.debut_reel is None or now <= operation.debut_reel:
+        return
+    operation.fin_reelle = now
+    note = _("Interrompue suite à une indisponibilité : %(motif)s") % {"motif": reason}
+    operation.observation = f"{operation.observation}\n{note}".strip() if operation.observation else note
+    operation.save(update_fields=["fin_reelle", "observation"])
+
+
 def _impact(mill, actor, reason, *, line_ids=None, period=None, openings=False,
             ongoing=True, incident=None):
     """L'appelant détient déjà les verrous huilerie/lignes, avant les réservations.
 
     Les réservations futures passent à a_replanifier sans notifier l'agriculteur :
     les propositions sont générées après commit, puis le propriétaire valide.
+    Une trituration déjà en cours touchée par une panne/indisponibilité est
+    interrompue et passe aussi à a_replanifier (avec alerte agriculteur).
     """
     now = timezone.now()
     bookings = Reservation.objects.filter(
@@ -136,7 +156,15 @@ def _impact(mill, actor, reason, *, line_ids=None, period=None, openings=False,
         if openings and _covered(mill, booking, now):
             continue
         if booking.statut == "en_cours":
-            if ongoing:
+            if not ongoing:
+                continue
+            if incident is not None:
+                _interrupt_ongoing_operation(booking, now=now, reason=reason)
+                notifier_incident_en_cours(booking, mill, reason, incident)
+                _change(booking, "a_replanifier", actor, reason,
+                        indisponibilite=incident, expire_le=None, notify=True)
+                impacted.append(booking.pk)
+            else:
                 notifier_incident_en_cours(booking, mill, reason, incident)
         else:
             _change(booking, "a_replanifier", actor, reason,

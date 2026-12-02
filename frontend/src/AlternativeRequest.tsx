@@ -15,8 +15,15 @@ export function AlternativeRequest({ booking }: { booking: number }) {
   const { t, i18n } = useTranslation('insights')
   const [open, setOpen] = useState(false)
   const [proposal, setProposal] = useState<Partial<AlternativeProposal> | null>(null)
-  return <section>
-    <button className="text-button" type="button" onClick={() => setOpen(!open)}>{t('alternative')}</button>
+  return <section className="alternative-request">
+    <button
+      className={`secondary-button alternative-request-toggle${open ? ' is-open' : ''}`}
+      type="button"
+      aria-expanded={open}
+      onClick={() => setOpen(!open)}
+    >
+      {t('alternative')}
+    </button>
     {open && <ResourceForm title={t('alternative')} note={t('alternativeHelp')} fields={[
       { name: 'debut_prevu', label: t('desiredStart'), type: 'datetime', required: true, value: tomorrowMorning() },
       { name: 'rayon_km', label: t('radius'), type: 'float', required: true, min: .01, max: 500, value: 50 },

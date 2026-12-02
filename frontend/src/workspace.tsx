@@ -58,7 +58,18 @@ export function QueryState({ query, children }: { query: { isPending: boolean; e
   const { t } = useTranslation('common')
   if (query.error) return <div role="alert" className="error empty-state"><p>{query.error.message}</p>
     <button type="button" className="text-button" onClick={() => void query.refetch()}>{t('retry')}</button></div>
-  if (query.isPending) return <p role="status" className="empty-state">{t('loading')}</p>
+  if (query.isPending) return (
+    <div role="status" className="skeleton-stack" aria-busy="true" aria-label={t('loading')}>
+      <div className="skeleton skeleton-line wide" />
+      <div className="skeleton skeleton-card-row">
+        <div className="skeleton skeleton-card" />
+        <div className="skeleton skeleton-card" />
+        <div className="skeleton skeleton-card" />
+        <div className="skeleton skeleton-card" />
+      </div>
+      <div className="skeleton skeleton-block" />
+    </div>
+  )
   return children
 }
 
@@ -138,10 +149,12 @@ export function ResourceForm({ title, fields, save, onSaved, note }: { title: st
   </form>
 }
 
-export function ActionButton({ children, action }: { children: ReactNode; action: () => Promise<unknown> }) {
+export function ActionButton({ children, action, className = 'text-button' }: {
+  children: ReactNode; action: () => Promise<unknown>; className?: string
+}) {
   const mutation = useWorkspaceMutation(action)
   const { t } = useTranslation('workspace')
-  return <span className="inline-action"><button type="button" className="text-button" disabled={mutation.isPending}
+  return <span className="inline-action"><button type="button" className={className} disabled={mutation.isPending}
     onClick={() => mutation.mutate(undefined)}>{children}</button>
     {mutation.error && <span role="alert" className="error">{mutation.error.message}</span>}
     {mutation.isSuccess && <span role="status">{t('saved')}</span>}</span>

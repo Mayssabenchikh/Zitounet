@@ -16,9 +16,11 @@ export interface Recommendation {
   rang: number; huilerie: Mill; ligne_id: number; nom_ligne: string
   capacite_kg_h: number; tampon_minutes: number; debut_prevu: string; fin_prevue: string
   duree_minutes: number; attente_minutes: number; motif_code: string; motif: string
+  explication_ia?: string
 }
 export interface Recommendations {
   recommandations: Recommendation[]; verifie_le: string; classement: string
+  resume_ia?: string
   suggestions: { code: string; rayon_km?: number; attente_max_minutes?: number }[]
 }
 export interface UserProfile {
@@ -34,7 +36,9 @@ export interface ReplanProposal {
   quantite_kg?: string; debut_prevu?: string; fin_prevue?: string; duree_minutes?: number; source?: string
 }
 export interface Booking {
-  id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string; ligne_id: number; ligne_nom: string
+  id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string
+  huilerie_longitude?: number | null; huilerie_latitude?: number | null
+  ligne_id: number; ligne_nom: string
   quantite_estimee_kg: string; debut_prevu: string; fin_prevue: string; statut: string; statut_libelle: string
   expire_le: string | null; motif_decision: string
   actions_autorisees?: BookingAction[]

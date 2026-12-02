@@ -351,6 +351,7 @@ describe('Réservations et supervision', () => {
       return undefined
     })
     show('/reservations')
+    await user.click(await screen.findByRole('button', { name: 'Gérer' }))
     await user.click(await screen.findByRole('button', { name: 'Confirmer' }))
     expect(await screen.findByText('Confirmée', { selector: 'span.badge' })).toBeVisible()
     expect(JSON.parse(calls(fetcher, '/api/reservations/5/confirmer/')[0][1]!.body as string)).toEqual({})
@@ -365,6 +366,7 @@ describe('Réservations et supervision', () => {
       return undefined
     })
     show('/reservations')
+    await user.click(await screen.findByRole('button', { name: 'Gérer' }))
     await user.click(await screen.findByRole('button', { name: 'Terminer la trituration' }))
     const form = screen.getByRole('form', { name: 'Terminer la trituration' })
     fireEvent.change(within(form).getByLabelText('Quantité réelle (kg)'), { target: { value: '1475.50' } })
@@ -529,12 +531,40 @@ describe('Réservations et supervision', () => {
       debut_prevu: '2027-01-15T10:30:00Z', fin_prevue: '2027-01-15T12:15:00Z', duree_minutes: 105,
       verifie_le: '2027-01-01T08:00:00Z' }
     const fetcher = mockApi(owner, url => {
-      if (url.startsWith('/api/reservations/?')) return response(page([{ ...booking, statut: 'a_replanifier', actions_autorisees: ['replanifier'] }]))
+      if (url.startsWith('/api/reservations/?')) return response(page([{
+        ...booking, statut: 'a_replanifier', actions_autorisees: ['replanifier'],
+        huilerie_longitude: 10.76, huilerie_latitude: 34.74,
+      }]))
       if (url === '/api/reservations/5/alternatives/') return response({ id: 20, proposition: proposal })
+      if (url === '/api/huileries/recommandations/') return response({
+        recommandations: [{
+          rang: 1,
+          huilerie: {
+            id: 2, nom: 'Huilerie proche', adresse: 'Adresse', gouvernorat: 'Sfax',
+            telephone: '', statut: 'active', longitude: 10.8, latitude: 34.7, distance_km: 4.2,
+            capacite_totale_kg_h: 1200, nombre_lignes_actives: 1,
+          },
+          ligne_id: 9, nom_ligne: 'Ligne A', capacite_kg_h: 1200, tampon_minutes: 15,
+          debut_prevu: '2027-01-15T10:00:00Z', fin_prevue: '2027-01-15T11:30:00Z',
+          duree_minutes: 90, attente_minutes: 0, motif_code: 'requested_time',
+          motif: 'Créneau compatible.',
+          explication_ia: 'La plus proche de votre destination après la panne.',
+        }],
+        suggestions: [], classement: 'distance_attente_duree_capacite',
+        verifie_le: '2027-01-01T00:00:00Z',
+        resume_ia: 'Une huilerie proche reste disponible après la panne.',
+      })
       if (url === '/api/huileries/1/') return response({ ...mill, statut: 'active', distance_km: null, capacite_totale_kg_h: 1000, nombre_lignes_actives: 1 })
       return undefined
     })
     show('/reservations')
+    await user.click(await screen.findByRole('button', { name: 'Gérer' }))
+    expect(await screen.findByRole('heading', { name: 'Huilerie de secours proche' })).toBeVisible()
+    expect(await screen.findByText('Huilerie proche')).toBeVisible()
+    expect(screen.getByText(/La plus proche de votre destination après la panne/)).toBeVisible()
+    await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url === '/api/huileries/recommandations/')).toBe(true))
+    const recoBody = JSON.parse(String(fetcher.mock.calls.find(([url]) => url === '/api/huileries/recommandations/')?.[1]?.body))
+    expect(recoBody).toMatchObject({ contexte: 'panne', huilerie_initiale_id: booking.huilerie_id })
     await user.click(await screen.findByRole('button', { name: 'Rechercher une alternative' }))
     const form = screen.getByRole('form', { name: 'Rechercher une alternative' })
     fireEvent.change(within(form).getByLabelText('Début souhaité — heure de Tunisie'), { target: { value: '2027-01-15T09:00' } })

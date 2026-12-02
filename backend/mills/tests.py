@@ -373,21 +373,24 @@ class IncidentTests(MillFixtures, TestCase):
         self.assertFalse(Indisponibilite.objects.exists())
         self.assertEqual(list(NotificationReservation.objects.values_list("code", flat=True)), ["confirmation"])
 
-    def test_incident_during_overtime_does_not_erase_actual_operation(self):
+    def test_incident_during_overtime_interrupts_and_asks_reschedule(self):
         booking = self.book()
         self.confirm(booking)
         with patch("bookings.services.timezone.now", return_value=self.start):
             demarrer_trituration(reservation_id=booking.pk, auteur=self.agent)
         now = self.start + timedelta(hours=3)
         with patch("mills.services.timezone.now", return_value=now):
-            self.incident(debut=now, fin=now + timedelta(hours=1))
+            with patch("bookings.services.timezone.now", return_value=now):
+                self.incident(debut=now, fin=now + timedelta(hours=1))
         booking.refresh_from_db()
-        self.assertEqual(booking.statut, "en_cours")
+        self.assertEqual(booking.statut, "a_replanifier")
         self.assertEqual(booking.operation.debut_reel, self.start)
-        self.assertIsNone(booking.operation.fin_reelle)
+        self.assertEqual(booking.operation.fin_reelle, now)
+        self.assertIn("Interrompue", booking.operation.observation)
         self.assertEqual(booking.notifications.filter(code="incident_en_cours").count(), 2)
         self.assertSetEqual(set(booking.notifications.filter(code="incident_en_cours").values_list("destinataire_id", flat=True)),
                             {self.farmer.pk, self.owner.pk})
+        self.assertTrue(booking.notifications.filter(destinataire=self.farmer, code="panne").exists())
 
 
 class AvailabilityAndNotificationTests(MillFixtures, TestCase):

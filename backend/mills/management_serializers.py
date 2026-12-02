@@ -16,10 +16,15 @@ class ManagedMillSerializer(HuilerieCarteSerializer):
         user = request.user if request else None
         if not user or not user.is_authenticated:
             return {}
-        editable = can_manage_mill(user, mill) and mill.statut != Huilerie.Statut.ARCHIVEE
-        return {"gerer": editable, "operer": can_operate_mill(user, mill),
-                "signaler_panne": editable and can_report_breakdown(user, mill),
-                "gerer_membres": editable and can_manage_members(user, mill)}
+        active_mill = mill.statut != Huilerie.Statut.ARCHIVEE
+        editable = can_manage_mill(user, mill) and active_mill
+        return {
+            "gerer": editable,
+            "operer": can_operate_mill(user, mill),
+            # Agents habilités doivent pouvoir signaler même sans droit de gestion.
+            "signaler_panne": active_mill and can_report_breakdown(user, mill),
+            "gerer_membres": editable and can_manage_members(user, mill),
+        }
 
     class Meta:
         model = Huilerie

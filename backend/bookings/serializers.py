@@ -30,12 +30,23 @@ class BookingSerializer(serializers.ModelSerializer):
 
     huilerie_id = serializers.IntegerField(source="ligne.huilerie_id", read_only=True)
     huilerie_nom = serializers.CharField(source="ligne.huilerie.nom", read_only=True)
+    huilerie_longitude = serializers.SerializerMethodField()
+    huilerie_latitude = serializers.SerializerMethodField()
     ligne_nom = serializers.CharField(source="ligne.nom", read_only=True)
     statut_libelle = serializers.CharField(source="get_statut_display", read_only=True)
 
+    def get_huilerie_longitude(self, booking):
+        position = booking.ligne.huilerie.position
+        return None if position is None else position.x
+
+    def get_huilerie_latitude(self, booking):
+        position = booking.ligne.huilerie.position
+        return None if position is None else position.y
+
     class Meta:
         model = Reservation
-        fields = ["id", "agriculteur_id", "huilerie_id", "huilerie_nom", "ligne_id", "ligne_nom",
+        fields = ["id", "agriculteur_id", "huilerie_id", "huilerie_nom", "huilerie_longitude",
+                  "huilerie_latitude", "ligne_id", "ligne_nom",
                   "quantite_estimee_kg", "debut_prevu", "fin_prevue", "statut", "statut_libelle",
                   "expire_le", "motif_decision", "created_at", "updated_at", "actions_autorisees",
                   "estimation_duree", "proposition_replanification"]

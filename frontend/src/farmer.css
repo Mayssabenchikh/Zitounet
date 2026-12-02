@@ -1,3 +1,72 @@
+/* Chaîne flex body → #root → #main-content (React monte dans #root) */
+html:has(.farmer-header),
+body:has(.farmer-header) {
+  height: 100%;
+  min-height: 100dvh;
+}
+body:has(.farmer-header) {
+  display: flex;
+  flex-direction: column;
+}
+body:has(.farmer-header) #root {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+body:has(.farmer-header) #main-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Mes réservations : le tableau remplit jusqu’en bas de page */
+html:has(.farmer-header):has(.bookings-workspace),
+body:has(.farmer-header):has(.bookings-workspace) {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+body:has(.farmer-header):has(.bookings-workspace) #root,
+body:has(.farmer-header):has(.bookings-workspace) #main-content {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+body:has(.farmer-header) .bookings-workspace {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: .85rem clamp(.85rem, 2vw, 1.5rem) .85rem;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  overflow: hidden;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-toolbar,
+body:has(.farmer-header) .bookings-workspace .bookings-filters {
+  flex: 0 0 auto;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-panel-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-pagination {
+  flex: 0 0 auto;
+}
+
 .farmer-header { position: relative; z-index: 120; border-block-end: 1px solid #e3e4cf; }
 .farmer-header .header-inner { gap: 18px; }
 .farmer-header .site-controls { gap: 16px; }

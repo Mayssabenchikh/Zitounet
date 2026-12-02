@@ -23,10 +23,15 @@ class WorkspacePermissionTests(BookingFixtures, TestCase):
         self.client.force_authenticate(self.agent)
         permissions = self.client.get(url).data['permissions']
         self.assertEqual(permissions, {'gerer': False, 'operer': True, 'signaler_panne': False, 'gerer_membres': False})
+        self.member.peut_signaler_panne = True
+        self.member.save()
+        permissions = self.client.get(url).data['permissions']
+        self.assertEqual(permissions, {'gerer': False, 'operer': True, 'signaler_panne': True, 'gerer_membres': False})
         self.member.role_local = 'gestionnaire'
         self.member.save()
         permissions = self.client.get(url).data['permissions']
         self.assertTrue(permissions['gerer'])
+        self.assertTrue(permissions['signaler_panne'])
         self.assertFalse(permissions['gerer_membres'])
         self.assertEqual(self.client.patch(url, {'permissions': {'gerer_membres': True}}, format='json').status_code, 400)
         self.client.force_authenticate(self.owner)

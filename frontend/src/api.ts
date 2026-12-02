@@ -132,9 +132,9 @@ export function checkAvailability(id: number, quantity: string, start: string, s
 export const getPublicMill = (id: number, signal?: AbortSignal) => request<Mill>(`/api/huileries/${id}/`, undefined, signal)
 
 export function findRecommendations(id: number, point: SearchPoint, quantity: string, start: string,
-  radius: number, wait: number, signal?: AbortSignal) {
+  radius: number, wait: number, signal?: AbortSignal, contexte: 'saturation' | 'panne' = 'saturation') {
   return request<Recommendations>('/api/huileries/recommandations/', {
     ...point, quantite_kg: quantity, debut_prevu: start, rayon_km: radius,
-    attente_max_minutes: wait, huilerie_initiale_id: id,
+    attente_max_minutes: wait, huilerie_initiale_id: id, contexte,
   }, signal)
 }

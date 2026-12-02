@@ -213,3 +213,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].update({
     "password_reset": "5/hour", "password_reset_confirm": "20/hour",
     "activation_request": "5/hour", "activation_confirm": "20/hour",
 })
+
+# Gemini (optionnel) : enrichissement textuel des recommandations ; le classement reste PostGIS.
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.0-flash")

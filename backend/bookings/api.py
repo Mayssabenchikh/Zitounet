@@ -29,7 +29,8 @@ def filtered_bookings(request):
                         ("fin_apres", "fin_prevue__gt")]:
         if name in filters:
             bookings = bookings.filter(**{field: filters[name]})
-    return bookings.order_by("debut_prevu", "pk")
+    # Liste : plus récent d'abord (créneau prévu). Le planning journalier repose sur le filtrage jour.
+    return bookings.order_by("-debut_prevu", "-pk")
 
 
 class BookingListView(PrivateAPIView):
