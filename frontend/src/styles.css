@@ -234,7 +234,7 @@ a {
   color:inherit
 }
 
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
+button:focus-visible,a:focus-visible {
   outline:3px solid var(--olive-sage);
   outline-offset:3px
 }
@@ -254,9 +254,8 @@ input,select {
 }
 
 input:focus,select:focus,textarea:focus {
-  border-color:var(--olive);
-  box-shadow:0 0 0 3px #75834A22;
-  outline:none
+  outline:none;
+  box-shadow:none
 }
 
 input {
@@ -275,7 +274,8 @@ form label:first-child {
 }
 
 input:focus {
-  border-color:var(--olive)
+  outline:none;
+  box-shadow:none
 }
 
 h1,h2,h3,p {
@@ -1143,8 +1143,8 @@ a.primary-button:focus-visible {
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .avail-field-control:focus-within {
-  border-color: var(--olive);
-  box-shadow: 0 0 0 3px #6f8a4522;
+  outline: none;
+  box-shadow: none;
 }
 .avail-field-control .ui-icon {
   width: 17px;
@@ -1322,6 +1322,29 @@ a.primary-button:focus-visible {
   .harvest-estimate-metrics,
   .harvest-estimate-meta { grid-template-columns: 1fr; }
 }
+.avail-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.avail-add-olive-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px #3f522c18;
+}
+.avail-add-olive-btn .ui-icon { width: 15px; height: 15px; }
 .avail-field-olive .avail-field-control select {
   width: 100%;
   border: 0;
@@ -1332,6 +1355,54 @@ a.primary-button:focus-visible {
   font-weight: 500;
 }
 .avail-field-olive .avail-field-control select:focus { outline: none; }
+.avail-olive-dialog.agents-dialog {
+  width: min(460px, calc(100vw - 2rem));
+  z-index: 5000;
+}
+.avail-olive-dialog.agents-dialog:not([open]) {
+  display: none;
+}
+.avail-olive-dialog.agents-dialog[open] {
+  display: grid;
+}
+.avail-olive-dialog::backdrop {
+  background: rgb(63 74 36 / 48%);
+  backdrop-filter: blur(2px);
+}
+.avail-olive-dialog-body {
+  gap: 1rem;
+}
+.avail-olive-dialog-fields {
+  display: grid;
+  gap: 12px;
+}
+.avail-olive-dialog-fields .avail-field-control {
+  background: #fff;
+}
+.avail-olive-dialog .agents-dialog-actions {
+  margin-block-start: .15rem;
+}
+.avail-olive-dialog .agents-dialog-actions .primary-button,
+.avail-olive-dialog .agents-dialog-actions .secondary-button {
+  width: auto;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+@media (max-width: 640px) {
+  .avail-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .avail-head-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .avail-add-olive-btn {
+    flex: 1;
+  }
+}
 .avail-estimate-status { grid-column: 1 / -1; margin: 0; }
 .avail-form .harvest-estimate { grid-column: 1 / -1; }
 .harvest-report-detail { margin-block-start: 1.25rem; }
@@ -1416,11 +1487,11 @@ a.primary-button:focus-visible {
 .slot-facts .ui-icon { width: 14px; height: 14px; color: var(--olive); }
 .avail-alt { justify-self: start; }
 .icon-button {
-  background:transparent;
-  color:var(--olive);
-  font-size:1.7rem;
-  align-self:start;
-  line-height:1
+  background: transparent;
+  color: var(--olive);
+  font-size: inherit;
+  align-self: center;
+  line-height: 1;
 }
 
 .muted {

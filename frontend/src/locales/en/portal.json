@@ -29,7 +29,7 @@
   "navGroupAdmin": "Administration",
   "navGroupAccount": "Account",
   "actionPlanning": "Review today’s schedule and start slots.",
-  "actionBookings": "Confirm, refuse or follow requests.",
+  "actionBookings": "Confirm, cancel or follow requests.",
   "actionOperations": "Track and close milling operations.",
   "actionManageMills": "Manage mill profiles, lines, hours and team.",
   "actionAssignedMills": "Open the mills you are authorised for.",

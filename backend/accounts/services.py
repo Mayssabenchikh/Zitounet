@@ -1,9 +1,17 @@
 from contextlib import contextmanager
+import secrets
+import string
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.template.loader import render_to_string
+from django.utils import translation
 from django.utils.translation import gettext as _
 
+from core.email import send_after_commit, send_email
 from core.validation import error
 
 
@@ -39,11 +47,51 @@ def _require_admin(auteur):
     return auteur
 
 
-def create_user_as_admin(*, auteur, username, email, password, role, first_name="", last_name="",
+def generate_temporary_password(user=None):
+    alphabet = string.ascii_letters + string.digits + "!@#$%&*"
+    for _ in range(24):
+        password = "".join(secrets.choice(alphabet) for _ in range(14))
+        try:
+            validate_password(password, user)
+            return password
+        except ValidationError:
+            continue
+    return secrets.token_urlsafe(18)
+
+
+def plan_temporary_password_email(user, password):
+    language = user.preferred_language if user.preferred_language in {"fr", "ar", "en"} else "fr"
+    login_url = f"{settings.ZITOUNET_FRONTEND_URL}/connexion"
+
+    def deliver():
+        with translation.override(language):
+            context = {
+                "username": user.get_username(),
+                "temporary_password": password,
+                "login_url": login_url,
+            }
+            send_email(
+                subject=_("ZitouNet — Votre compte et mot de passe temporaire"),
+                text_body=render_to_string("accounts/temporary_password_email.txt", context),
+                html_body=render_to_string("accounts/temporary_password_email.html", context),
+                recipient=user.email,
+            )
+
+    send_after_commit(deliver)
+
+
+def create_user_as_admin(*, auteur, username, email, role, first_name="", last_name="",
                         phone_number="", preferred_language="fr"):
-    """L’administrateur crée un compte actif avec n’importe quel rôle métier."""
+    """L’administrateur crée un compte actif ; le mot de passe est généré et envoyé par email."""
     _require_admin(auteur)
-    return register_account(
+    draft = get_user_model()(
+        username=username.strip(),
+        email=email,
+        first_name=(first_name or "").strip(),
+        last_name=(last_name or "").strip(),
+    )
+    password = generate_temporary_password(draft)
+    user = register_account(
         username=username.strip(),
         email=email,
         password=password,
@@ -53,7 +101,10 @@ def create_user_as_admin(*, auteur, username, email, password, role, first_name=
         phone_number=(phone_number or "").strip(),
         preferred_language=preferred_language or "fr",
         is_active=True,
+        must_change_password=True,
     )
+    plan_temporary_password_email(user, password)
+    return user
 
 
 def _managed_user(*, auteur, user_id, active=None):
@@ -76,8 +127,6 @@ def get_user_as_admin(*, auteur, user_id):
 
 
 def update_user_as_admin(*, auteur, user_id, **changes):
-    from django.contrib.auth.password_validation import validate_password
-
     allowed = {"username", "email", "first_name", "last_name", "phone_number", "password", "role", "preferred_language"}
     unknown = set(changes) - allowed
     if unknown:
@@ -112,9 +161,10 @@ def update_user_as_admin(*, auteur, user_id, **changes):
             if changes.get("password"):
                 validate_password(changes["password"], target)
                 target.set_password(changes["password"])
-                updates.append("password")
+                target.must_change_password = True
+                updates.extend(["password", "must_change_password"])
             if updates:
-                target.save(update_fields=updates)
+                target.save(update_fields=list(dict.fromkeys(updates)))
             return target
 
 

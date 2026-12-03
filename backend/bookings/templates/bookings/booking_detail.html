@@ -40,19 +40,6 @@
     </form>
     {% endif %}
 
-    {% if "refuser" in actions %}
-    <form method="post" class="form-stack action-card" novalidate>
-      {% csrf_token %}
-      <input type="hidden" name="action" value="refuser">
-      <h3>{% trans "Refuser" %}</h3>
-      {% for field in reason_form %}
-        <label class="field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
-      {% endfor %}
-      {{ reason_form.non_field_errors }}
-      <button type="submit" class="btn btn-danger">{% trans "Refuser" %}</button>
-    </form>
-    {% endif %}
-
     {% if "a-replanifier" in actions %}
     <form method="post" class="form-stack action-card" novalidate>
       {% csrf_token %}

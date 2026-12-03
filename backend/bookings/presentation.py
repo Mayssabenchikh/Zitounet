@@ -17,10 +17,12 @@ def available_actions(booking, user):
     manager = can_manage_mill(user, mill)
     operator = can_operate_mill(user, mill)
     actions = []
+    # Une seule action négative : Annuler (agriculteur ou gestionnaire).
     for name, internal, permitted in [
         ("confirmer", "confirm", manager and booking.debut_prevu > now),
-        ("refuser", "refuse", manager), ("a-replanifier", "needs_reschedule", manager),
-        ("annuler", "cancel", own or manager), ("replanifier", "reschedule", own or manager),
+        ("a-replanifier", "needs_reschedule", manager),
+        ("annuler", "cancel", own or manager),
+        ("replanifier", "reschedule", own or manager),
         ("retard", "mark_late", operator and booking.debut_prevu <= now),
         ("absent", "mark_absent", operator and booking.debut_prevu <= now),
         ("demarrer", "start", operator and booking.debut_prevu <= now),

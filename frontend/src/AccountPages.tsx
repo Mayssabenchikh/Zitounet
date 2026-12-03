@@ -5,7 +5,7 @@ import { changePassword, updateProfile } from './api'
 import { useAuth } from './Auth'
 import { dashboardRole, displayInitials, displayName } from './features/auth/access'
 import { Icon, type IconName } from './Visuals'
-import type { UserProfile } from './types'
+import type { Session, UserProfile } from './types'
 
 function LoginRequired() {
   const { t } = useTranslation('auth')
@@ -33,7 +33,8 @@ function ProfileField({ id, label, icon, children }: {
 
 function ProfileForm({ user }: { user: UserProfile }) {
   const { t, i18n } = useTranslation(['auth', 'workspace', 'portal'])
-  const { refresh } = useAuth()
+  const { acceptSession, refresh } = useAuth()
+  const mustChange = Boolean(user.must_change_password)
   const [email, setEmail] = useState(user.email)
   const [firstName, setFirstName] = useState(user.first_name)
   const [lastName, setLastName] = useState(user.last_name)
@@ -49,8 +50,15 @@ function ProfileForm({ user }: { user: UserProfile }) {
   const profileMutation = useMutation({ retry: false, mutationFn: () => updateProfile({
     email, first_name: firstName, last_name: lastName, phone_number: phone, preferred_language: language,
   }), onSuccess: result => { refresh(); void i18n.changeLanguage(result.preferred_language) } })
-  const passwordMutation = useMutation({ retry: false, mutationFn: () => changePassword(current, password),
-    onSuccess: () => { setCurrent(''); setPassword(''); setConfirmation('') } })
+  const passwordMutation = useMutation({
+    retry: false,
+    mutationFn: () => changePassword(current, password),
+    onSuccess: async (session: Session) => {
+      setCurrent(''); setPassword(''); setConfirmation('')
+      if (session?.user) await acceptSession(session)
+      else refresh()
+    },
+  })
 
   function submitProfile(event: FormEvent) { event.preventDefault(); profileMutation.mutate() }
   function submitPassword(event: FormEvent) {
@@ -72,12 +80,14 @@ function ProfileForm({ user }: { user: UserProfile }) {
             <h1 id="profile-heading">{name}</h1>
             <span className="profile-role">{t(`workspace:roles.${role}`)}</span>
           </div>
-          <p className="profile-desc">{t('profileIntro')}</p>
+          <p className="profile-desc">{t(mustChange ? 'mustChangePasswordHelp' : 'profileIntro')}</p>
         </div>
       </header>
 
+      {mustChange && <p className="error" role="alert">{t('mustChangePasswordTitle')}</p>}
+
       <div className="profile-body">
-        <form className="profile-column" onSubmit={submitProfile} aria-labelledby="profile-details-heading">
+        {!mustChange && <form className="profile-column" onSubmit={submitProfile} aria-labelledby="profile-details-heading">
           <div className="profile-card-head">
             <span className="profile-card-icon" aria-hidden="true"><Icon name="user" /></span>
             <div>
@@ -123,16 +133,16 @@ function ProfileForm({ user }: { user: UserProfile }) {
               <span>{t('save')}</span>
             </button>
           </div>
-        </form>
+        </form>}
 
-        <div className="profile-divider" aria-hidden="true" />
+        {!mustChange && <div className="profile-divider" aria-hidden="true" />}
 
         <form className="profile-column" aria-labelledby="profile-security-heading" onSubmit={submitPassword}>
           <div className="profile-card-head">
             <span className="profile-card-icon profile-card-icon-security" aria-hidden="true"><Icon name="lock" /></span>
             <div>
-              <h2 id="profile-security-heading">{t('profileSecurity')}</h2>
-              <p>{t('profileSecurityHelp')}</p>
+              <h2 id="profile-security-heading">{t(mustChange ? 'mustChangePasswordTitle' : 'profileSecurity')}</h2>
+              <p>{t(mustChange ? 'mustChangePasswordHelp' : 'profileSecurityHelp')}</p>
             </div>
           </div>
           <div className="profile-fields">

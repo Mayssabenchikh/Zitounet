@@ -107,7 +107,7 @@ export const requestAccountActivation = (email: string) =>
 export const activateAccount = (token: string) =>
   write<{ message: string }>('/api/auth/activation/', { token })
 export const changePassword = (current_password: string, new_password: string) =>
-  write('/api/auth/mot-de-passe/', { current_password, new_password })
+  write<Session>('/api/auth/mot-de-passe/', { current_password, new_password })
 export const requestPasswordReset = (email: string) => write<{ message: string; delivery: 'console' | 'email' }>(
   '/api/auth/mot-de-passe-oublie/', { email })
 export const confirmPasswordReset = (uid: string, token: string, new_password: string, confirmation: string) =>
@@ -123,6 +123,11 @@ export function createBooking(line: number, quantity: string, start: string, typ
 }
 export function getOliveTypes(signal?: AbortSignal) {
   return request<OliveType[]>('/api/huileries/types-olive/', undefined, signal)
+}
+export function createOliveType(body: {
+  nom_fr: string; nom_ar?: string; nom_en?: string; rendement_huile_pct?: string
+}) {
+  return write<OliveType>('/api/huileries/types-olive/', body)
 }
 export function estimateHarvest(millId: number, typeOliveId: number, quantity: string, signal?: AbortSignal) {
   return request<HarvestEstimate>(`/api/huileries/${millId}/estimation-recolte/`, {

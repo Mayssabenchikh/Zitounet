@@ -260,7 +260,7 @@
   "noUsers": "No active users yet.",
   "noArchivedUsers": "No archived accounts.",
   "createUser": "Create a user",
-  "createUserHelp": "The account is active immediately. Choose the right role: farmer, mill owner, agent, or administrator.",
+  "createUserHelp": "The account is active immediately. A temporary password is generated and emailed; the user must change it on first login.",
   "editUser": "Edit user",
   "editUserHelp": "Update the profile, role, or password.",
   "viewUser": "View user",

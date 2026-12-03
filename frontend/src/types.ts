@@ -49,6 +49,7 @@ export interface UserProfile {
   is_active?: boolean
   is_administrator?: boolean
   can_access_admin?: boolean
+  must_change_password?: boolean
 }
 export interface Session { user: UserProfile | null; csrfToken: string }
 export interface LoginOTPChallenge {
@@ -80,7 +81,7 @@ export interface Booking {
 }
 export interface BookingPage { count: number; next: string | null; previous: string | null; results: Booking[] }
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[] }
-export type BookingAction = 'confirmer' | 'refuser' | 'annuler' | 'a-replanifier' | 'replanifier'
+export type BookingAction = 'confirmer' | 'annuler' | 'a-replanifier' | 'replanifier'
   | 'demarrer' | 'terminer' | 'retard' | 'absent' | 'valider-proposition' | 'rapport-recolte'
 export interface WaitlistEntry {
   id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string; ligne_id: number; ligne_nom: string

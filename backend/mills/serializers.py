@@ -8,7 +8,10 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 from core.serializers import StrictInputMixin
 
-from .coordinates import valider_coordonnees, valider_rayon
+from .coordinates import (
+    MAX_LATITUDE, MAX_LONGITUDE, MIN_LATITUDE, MIN_LONGITUDE,
+    valider_coordonnees, valider_rayon,
+)
 from .models import Huilerie, TypeOlive
 
 
@@ -23,8 +26,8 @@ class FiniteFloatField(serializers.FloatField):
 
 
 class GPSRequestSerializer(serializers.Serializer):
-    longitude = FiniteFloatField(min_value=-180, max_value=180)
-    latitude = FiniteFloatField(min_value=-90, max_value=90)
+    longitude = FiniteFloatField(min_value=MIN_LONGITUDE, max_value=MAX_LONGITUDE)
+    latitude = FiniteFloatField(min_value=MIN_LATITUDE, max_value=MAX_LATITUDE)
 
     def validate(self, attrs):
         attrs["longitude"], attrs["latitude"] = valider_coordonnees(
@@ -106,6 +109,15 @@ class TypeOliveSerializer(serializers.ModelSerializer):
             user = getattr(request, "user", None)
             language = getattr(user, "preferred_language", None) or getattr(request, "LANGUAGE_CODE", None) or "fr"
         return instance.label(str(language))
+
+
+class TypeOliveCreateSerializer(StrictInputMixin, serializers.Serializer):
+    nom_fr = serializers.CharField(max_length=80)
+    nom_ar = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    nom_en = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    rendement_huile_pct = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, min_value=Decimal("0.01"), max_value=Decimal("99.99"),
+    )
 
 
 class HarvestEstimateSerializer(StrictInputMixin, serializers.Serializer):

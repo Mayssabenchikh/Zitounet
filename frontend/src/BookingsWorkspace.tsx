@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -255,7 +255,7 @@ function bookingAllowedActions(booking: Booking, userId?: number): BookingAction
 
 const confirmActions = ['confirmer', 'annuler', 'demarrer', 'valider-proposition'] as const
 const decisionActions = ['confirmer', 'valider-proposition', 'demarrer', 'terminer', 'rapport-recolte'] as const
-const adjustActions = ['refuser', 'a-replanifier', 'replanifier', 'retard', 'absent'] as const
+const adjustActions = ['a-replanifier', 'replanifier', 'retard', 'absent'] as const
 
 function BookingActionPanel({ booking, onDone }: { booking: Booking; onDone?: () => void }) {
   const { t, i18n } = useTranslation(['workspace', 'auth', 'bookings', 'common'])
@@ -409,18 +409,22 @@ function BookingActionPanel({ booking, onDone }: { booking: Booking; onDone?: ()
 
 function useModalDialog(open: boolean, onClose: () => void) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
-    if (!open) return
     const node = dialogRef.current
     if (!node) return
-    if (!node.open) node.showModal()
-    const onDialogClose = () => onClose()
+    const onDialogClose = () => onCloseRef.current()
     node.addEventListener('close', onDialogClose)
+    if (open) {
+      if (!node.open) node.showModal()
+    } else if (node.open) {
+      node.close()
+    }
     return () => {
       node.removeEventListener('close', onDialogClose)
-      if (node.open) node.close()
     }
-  }, [open, onClose])
+  }, [open])
   return dialogRef
 }
 
@@ -429,7 +433,7 @@ function BookingActionsDialog({ booking }: { booking: Booking }) {
   const language = i18n.resolvedLanguage ?? 'fr'
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
+  const close = useCallback(() => setOpen(false), [])
   const dialogRef = useModalDialog(open, close)
   const actions = bookingAllowedActions(booking, user?.id)
   const hasExtras = booking.statut === 'a_replanifier' || Boolean(booking.proposition_replanification?.debut_prevu)
@@ -440,7 +444,7 @@ function BookingActionsDialog({ booking }: { booking: Booking }) {
       <Icon name="settings" />
       <span>{t('manageBooking')}</span>
     </button>
-    {open && createPortal(
+    {createPortal(
       <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-actions-dialog"
         aria-labelledby={`booking-actions-title-${booking.id}`}
         onCancel={event => { event.preventDefault(); close() }}>
@@ -540,7 +544,7 @@ function HistoryPanel({ booking }: { booking: number }) {
   const { t, i18n } = useTranslation(['workspace', 'common'])
   const language = i18n.resolvedLanguage ?? 'fr'
   const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
+  const close = useCallback(() => setOpen(false), [])
   const dialogRef = useModalDialog(open, close)
   const query = usePrivateQuery(['history', booking], signal => getHistory(booking, signal), open)
   return <>
@@ -550,7 +554,7 @@ function HistoryPanel({ booking }: { booking: number }) {
       <Icon name="clock" />
       <span>{t('historyShort')}</span>
     </button>
-    {open && createPortal(
+    {createPortal(
       <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-history-dialog"
         aria-labelledby={`history-title-${booking}`}
         onCancel={event => { event.preventDefault(); close() }}>
@@ -567,17 +571,19 @@ function HistoryPanel({ booking }: { booking: number }) {
               <Icon name="close" />
             </button>
           </div>
-          <QueryState query={query}>
-            {query.data?.results.length === 0
-              ? <p className="empty-state">{t('noHistory')}</p>
-              : <ol className="bookings-history-list">{query.data?.results.map(item => <li key={item.id}>
-                  <div className="bookings-history-item">
-                    <span className={`badge status-${item.nouveau_statut}`}>{t(`statuses.${item.nouveau_statut}`)}</span>
-                    <time dateTime={item.created_at}>{date(item.created_at, language)}</time>
-                  </div>
-                  {item.motif && <p>{item.motif}</p>}
-                </li>)}</ol>}
-          </QueryState>
+          {open && (
+            <QueryState query={query}>
+              {query.data?.results.length === 0
+                ? <p className="empty-state">{t('noHistory')}</p>
+                : <ol className="bookings-history-list">{query.data?.results.map(item => <li key={item.id}>
+                    <div className="bookings-history-item">
+                      <span className={`badge status-${item.nouveau_statut}`}>{t(`statuses.${item.nouveau_statut}`)}</span>
+                      <time dateTime={item.created_at}>{date(item.created_at, language)}</time>
+                    </div>
+                    {item.motif && <p>{item.motif}</p>}
+                  </li>)}</ol>}
+            </QueryState>
+          )}
         </div>
       </dialog>,
       document.body,

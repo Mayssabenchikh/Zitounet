@@ -29,6 +29,8 @@ class User(AbstractUser):
         max_length=2, choices=[("fr", "Français"), ("ar", "العربية"), ("en", "English")], default="fr",
     )
 
+    must_change_password = models.BooleanField(default=False)
+
     class Meta:
         verbose_name = _("user")
         verbose_name_plural = _("users")

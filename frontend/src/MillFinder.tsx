@@ -5,6 +5,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { findMills } from './api'
 import { TUNISIA_GOVERNORATES } from './data/governorates'
 import { number } from './format'
+import {
+  isInTunisia,
+  TUNISIA_MAX_LATITUDE, TUNISIA_MAX_LONGITUDE,
+  TUNISIA_MIN_LATITUDE, TUNISIA_MIN_LONGITUDE,
+} from './geo'
 import { Icon } from './Visuals'
 import type { Mill, SearchFilters, SearchPoint } from './types'
 const MillMap = lazy(() => import('./MillMap'))
@@ -43,6 +48,10 @@ export default function MillFinder({ embedded = false, workspace = false }: { em
   function clearSelection() { setSelected(null) }
 
   function choosePoint(point: SearchPoint) {
+    if (!isInTunisia(point.latitude, point.longitude)) {
+      setError('geoOutsideTunisia')
+      return
+    }
     setLongitude(point.longitude.toFixed(6)); setLatitude(point.latitude.toFixed(6))
     clearSelection(); setError('')
   }
@@ -52,7 +61,7 @@ export default function MillFinder({ embedded = false, workspace = false }: { em
     const lon = Number(longitude), lat = Number(latitude), distance = Number(radius)
     const hasPoint = longitude.trim() !== '' || latitude.trim() !== ''
     if (hasPoint && (!longitude.trim() || !latitude.trim() || !Number.isFinite(lon) || !Number.isFinite(lat)
-      || Math.abs(lon) > 180 || Math.abs(lat) > 90)) { setError('invalidCoordinates'); return }
+      || !isInTunisia(lat, lon))) { setError('invalidCoordinates'); return }
     if (!Number.isFinite(distance) || distance <= 0 || distance > 500) { setError('invalidRadius'); return }
     setFilters({
       rayon_km: distance,
@@ -91,7 +100,7 @@ export default function MillFinder({ embedded = false, workspace = false }: { em
   }
 
   const draftPoint = latitude.trim() && longitude.trim() && Number.isFinite(Number(latitude))
-    && Number.isFinite(Number(longitude)) && Math.abs(Number(latitude)) <= 90 && Math.abs(Number(longitude)) <= 180
+    && Number.isFinite(Number(longitude)) && isInTunisia(Number(latitude), Number(longitude))
     ? { latitude: Number(latitude), longitude: Number(longitude) } : null
 
   const mapMills = selected && !mills.data?.results.some(mill => mill.id === selected.id)
@@ -122,13 +131,13 @@ export default function MillFinder({ embedded = false, workspace = false }: { em
           <div className="coordinate-fields">
             <div>
               <label htmlFor="latitude">{t('latitude')}</label>
-              <input id="latitude" type="number" step="any" min="-90" max="90" inputMode="decimal" dir="ltr"
-                value={latitude} onChange={event => setLatitude(event.target.value)} />
+              <input id="latitude" type="number" step="any" min={TUNISIA_MIN_LATITUDE} max={TUNISIA_MAX_LATITUDE}
+                inputMode="decimal" dir="ltr" value={latitude} onChange={event => setLatitude(event.target.value)} />
             </div>
             <div>
               <label htmlFor="longitude">{t('longitude')}</label>
-              <input id="longitude" type="number" step="any" min="-180" max="180" inputMode="decimal" dir="ltr"
-                value={longitude} onChange={event => setLongitude(event.target.value)} />
+              <input id="longitude" type="number" step="any" min={TUNISIA_MIN_LONGITUDE} max={TUNISIA_MAX_LONGITUDE}
+                inputMode="decimal" dir="ltr" value={longitude} onChange={event => setLongitude(event.target.value)} />
             </div>
           </div>
           <p className="field-hint">{t('coordinateHint')}</p>
@@ -315,13 +324,13 @@ export default function MillFinder({ embedded = false, workspace = false }: { em
             </label>
             <label className="finder-tool finder-tool-coord" htmlFor="latitude">
               <span className="finder-tool-label">{t('latitude')}</span>
-              <input id="latitude" type="number" step="any" min="-90" max="90" inputMode="decimal" dir="ltr"
-                value={latitude} onChange={event => setLatitude(event.target.value)} />
+              <input id="latitude" type="number" step="any" min={TUNISIA_MIN_LATITUDE} max={TUNISIA_MAX_LATITUDE}
+                inputMode="decimal" dir="ltr" value={latitude} onChange={event => setLatitude(event.target.value)} />
             </label>
             <label className="finder-tool finder-tool-coord" htmlFor="longitude">
               <span className="finder-tool-label">{t('longitude')}</span>
-              <input id="longitude" type="number" step="any" min="-180" max="180" inputMode="decimal" dir="ltr"
-                value={longitude} onChange={event => setLongitude(event.target.value)} />
+              <input id="longitude" type="number" step="any" min={TUNISIA_MIN_LONGITUDE} max={TUNISIA_MAX_LONGITUDE}
+                inputMode="decimal" dir="ltr" value={longitude} onChange={event => setLongitude(event.target.value)} />
             </label>
           </div>
 

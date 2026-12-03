@@ -70,7 +70,7 @@ html[dir='rtl'] .auth-back-home .ui-icon { transform: scaleX(-1); }
 .register-page .auth-field-control { min-height:42px; border-radius:10px; }
 .register-page .auth-field-control input { min-height:40px; padding:8px 0; }
 .auth-field-control:focus-within {
-  border-color:var(--olive); background:#fff; box-shadow:0 0 0 3px #6f8a4522;
+  background:#fff; outline:none; box-shadow:none;
 }
 .auth-field-control > .ui-icon { width:17px; height:17px; color:var(--olive); flex-shrink:0; opacity:.85; }
 .auth-field-control input,
@@ -103,19 +103,32 @@ html[dir='rtl'] .auth-back-home .ui-icon { transform: scaleX(-1); }
 .auth-toggle .ui-icon { width:18px; height:18px; }
 .auth-field-hint { font-size:.72rem; font-weight:500; color:var(--muted); line-height:1.5; }
 .register-page .auth-field-hint { font-size:.66rem; line-height:1.35; }
-.auth-role-block { display:grid; gap:8px; margin-block-start:12px; }
+.auth-role-block {
+  display:grid; gap:7px; margin-block-start:14px;
+  font-family:inherit; font-size:.82rem; font-weight:650;
+}
+.register-page .auth-role-block { margin-block-start:10px; gap:5px; font-size:.78rem; }
+.auth-role-block .auth-field-label {
+  font-family:inherit; font-size:inherit; font-weight:inherit; color:#4d5844;
+}
 .auth-role-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .auth-role-card {
   display:flex; align-items:flex-start; gap:10px; text-align:start;
   min-height:72px; padding:12px; border:1px solid #d4d8c4; border-radius:12px;
   background:#fffcf5; color:inherit; cursor:pointer;
+  font:inherit; font-family:inherit;
   transition:border-color .15s ease, background .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 .register-page .auth-role-card { min-height:64px; padding:10px 12px; }
 .auth-role-card .ui-icon { width:20px; height:20px; color:var(--olive); flex-shrink:0; margin-block-start:2px; }
-.auth-role-card span { display:grid; gap:4px; min-width:0; }
-.auth-role-card strong { font-size:.82rem; font-weight:700; line-height:1.3; }
-.auth-role-card small { font-size:.68rem; color:var(--muted); line-height:1.45; font-weight:500; }
+.auth-role-card span { display:grid; gap:4px; min-width:0; font-family:inherit; }
+.auth-role-card strong {
+  font-family:inherit; font-size:.82rem; font-weight:650; line-height:1.3;
+}
+.register-page .auth-role-card strong { font-size:.78rem; }
+.auth-role-card small {
+  font-family:inherit; font-size:.68rem; color:var(--muted); line-height:1.45; font-weight:500;
+}
 .auth-role-card:hover { border-color:#c5cdb0; background:#fff; }
 .auth-role-card.is-active {
   border-color:var(--olive); background:#f3f7ea;
@@ -253,9 +266,9 @@ html[dir='rtl'] .auth-back-login .ui-icon { transform: scaleX(-1); }
 .dashboard-navigation a {
   position:relative;
   display:flex; align-items:center; gap:11px; padding:9px 12px; text-decoration:none; font-size:.84rem;
-  border-radius:12px; line-height:1.35; color:#2a2e24;
+  border-radius:14px; line-height:1.35; color:#2a2e24; font-weight:550;
   border:1px solid transparent;
-  transition:background .15s, color .15s, border-color .15s, box-shadow .15s;
+  transition:background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 .dashboard-sidebar[data-collapsed="true"] .dashboard-navigation a {
   justify-content:center; padding:8px; gap:0;
@@ -264,7 +277,7 @@ html[dir='rtl'] .auth-back-login .ui-icon { transform: scaleX(-1); }
 .nav-icon {
   width:30px; height:30px; border-radius:10px; display:grid; place-items:center;
   background:#f1f4e7; color:var(--olive); flex-shrink:0;
-  transition:background .15s, color .15s, box-shadow .15s;
+  transition:background .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 .dashboard-navigation svg { width:16px; height:16px; flex-shrink:0; }
 .dashboard-navigation a:hover {
@@ -273,22 +286,56 @@ html[dir='rtl'] .auth-back-login .ui-icon { transform: scaleX(-1); }
 .dashboard-navigation a:hover .nav-icon {
   background:#e7efd6; color:var(--olive-deep);
 }
-/* Sélection active — même UI admin pour tous les dashboards */
+/* Sélection active — rail d’accent + fond soft (tous les dashboards) */
 .dashboard-navigation a.active {
-  color:#FAFAF6; background:var(--olive-dark); font-weight:700;
-  border-color:transparent; box-shadow:0 8px 18px #3F4A2424;
+  color:var(--olive-deep);
+  font-weight:700;
+  background:linear-gradient(90deg, #e9f0d8 0%, #f4f7ec 72%, #f7f9f1 100%);
+  border-color:#d7e1c0;
+  box-shadow:inset 0 1px 0 #ffffffaa, 0 6px 16px #3f522c0d;
+}
+html[dir="rtl"] .dashboard-navigation a.active {
+  background:linear-gradient(-90deg, #e9f0d8 0%, #f4f7ec 72%, #f7f9f1 100%);
+}
+.dashboard-navigation a.active::before {
+  content:"";
+  position:absolute;
+  inset-block:9px;
+  inset-inline-start:0;
+  width:3px;
+  border-radius:999px;
+  background:linear-gradient(180deg, #9bb06a 0%, var(--olive-deep) 100%);
+  box-shadow:0 0 0 1px #9bb06a33;
 }
 .dashboard-navigation a.active .nav-icon {
-  background:rgba(255,255,255,.14); color:#FAFAF6;
-  box-shadow:none;
+  background:#fff;
+  color:var(--olive-deep);
+  box-shadow:0 0 0 1px #d4dec0, 0 4px 12px #3f522c14;
+  transform:scale(1.04);
+}
+.dashboard-navigation a.active .nav-label {
+  letter-spacing:-.01em;
 }
 .dashboard-navigation a.active:hover {
-  background:var(--olive-dark); color:#FAFAF6;
+  background:linear-gradient(90deg, #e4ecd2 0%, #f1f5e7 72%, #f5f8ee 100%);
+  color:var(--olive-deep);
+  border-color:#ced9b6;
+}
+html[dir="rtl"] .dashboard-navigation a.active:hover {
+  background:linear-gradient(-90deg, #e4ecd2 0%, #f1f5e7 72%, #f5f8ee 100%);
 }
 .dashboard-navigation a.active:hover .nav-icon {
-  background:rgba(255,255,255,.18); color:#FAFAF6;
+  background:#fff;
+  color:var(--olive-dark);
+  box-shadow:0 0 0 1px #c9d5a8, 0 5px 14px #3f522c18;
 }
-html[dir="rtl"] .dashboard-navigation a.active { box-shadow:0 8px 18px #3F4A2424; }
+.dashboard-sidebar[data-collapsed="true"] .dashboard-navigation a.active {
+  background:#eef3e2;
+  box-shadow:inset 0 0 0 1px #d7e1c0, 0 4px 12px #3f522c10;
+}
+.dashboard-sidebar[data-collapsed="true"] .dashboard-navigation a.active::before {
+  inset-block:7px;
+}
 .action-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-block-start:14px; }
 .action-card {
   display:grid; gap:8px; padding:16px 18px; border:1px solid var(--line);
@@ -436,8 +483,7 @@ body:has(.farmer-header) .profile-page {
 }
 .profile-control:hover { border-color:#D5DCC8; }
 .profile-control:focus-within {
-  border-color:var(--profile-green); background:var(--profile-white);
-  box-shadow:0 0 0 3px rgb(73 107 44 / 14%);
+  background:var(--profile-white); outline:none; box-shadow:none;
 }
 .profile-control .ui-icon { width:16px; height:16px; color:#7A866C; flex:0 0 auto; }
 .profile-control input, .profile-control select {
@@ -958,6 +1004,13 @@ html[dir='rtl'] .public-mill-back .ui-icon { transform: scaleX(-1); }
 .public-mill-desk .avail-meta,
 .public-mill-desk .avail-badge,
 .public-mill-desk .avail-close { display: none; }
+.public-mill-desk .avail-head-actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto;
+}
+.public-mill-desk .avail-add-olive-btn {
+  min-height: 42px; padding-inline: 16px; border-radius: 12px;
+  box-shadow: 0 10px 22px #3f522c1a;
+}
 .public-mill-desk .avail-steps {
   position: relative; z-index: 1;
   display: flex; flex-wrap: wrap; align-items: center;
@@ -1019,7 +1072,7 @@ html[dir='rtl'] .public-mill-back .ui-icon { transform: scaleX(-1); }
   gap: 6px;
 }
 .public-mill-desk .avail-field-control:focus-within {
-  border-color: var(--olive); box-shadow: 0 0 0 3px #6f8a4520;
+  outline: none; box-shadow: inset 0 1px 0 #ffffffaa;
 }
 .public-mill-desk .avail-field-control .ui-icon { width: 14px; height: 14px; color: var(--olive); }
 .public-mill-desk .avail-field-control input,

@@ -252,7 +252,7 @@
   "noUsers": "Aucun utilisateur actif pour le moment.",
   "noArchivedUsers": "Aucun compte archivé.",
   "createUser": "Créer un utilisateur",
-  "createUserHelp": "Le compte est actif immédiatement. Choisissez le rôle adapté : agriculteur, propriétaire, agent ou administrateur.",
+  "createUserHelp": "Le compte est actif immédiatement. Un mot de passe temporaire est généré et envoyé par email ; l’utilisateur devra le changer à la première connexion.",
   "editUser": "Modifier l’utilisateur",
   "editUserHelp": "Mettez à jour le profil, le rôle ou le mot de passe.",
   "viewUser": "Voir l’utilisateur",

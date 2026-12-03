@@ -43,7 +43,9 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   })
   const update = (name: keyof typeof values, value: string) => setValues(previous => ({ ...previous, [name]: value }))
   if (pending) return <main className="auth-loading"><p role="status">{t('common:loading')}</p></main>
-  if (user) return <Navigate to={safeReturn(params.get('next'), user)} replace />
+  if (user) {
+    return <Navigate to={user.must_change_password ? '/profil' : safeReturn(params.get('next'), user)} replace />
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError('')
@@ -61,7 +63,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         const session = await verifyLoginOtp(otp.challenge, otpCode)
         if (!session.user) throw new Error(t('sessionError'))
         await acceptSession(session)
-        navigate(safeReturn(params.get('next'), session.user), { replace: true })
+        navigate(session.user.must_change_password ? '/profil' : safeReturn(params.get('next'), session.user), { replace: true })
         return
       }
       const payload = await signIn(values.username, values.password)
@@ -73,7 +75,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
       }
       if (!payload.user) throw new Error(t('sessionError'))
       await acceptSession(payload)
-      navigate(safeReturn(params.get('next'), payload.user), { replace: true })
+      navigate(payload.user.must_change_password ? '/profil' : safeReturn(params.get('next'), payload.user), { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('common:networkError'))
       if (!otp) setValues(previous => ({ ...previous, password: '', confirmation: '' }))

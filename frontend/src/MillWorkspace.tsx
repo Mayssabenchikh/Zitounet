@@ -10,6 +10,11 @@ import { createAgentAccount, createIncident, changeIncident, deactivateAgentAcco
   revokeMember, saveLine, saveMember, saveMill, saveOpening, savePosition, archiveMill,
   updateAgentAccount, uploadMillPhoto } from './workspaceApi'
 import { AccountGate, ActionButton, Pager, QueryState, ResourceForm, usePrivateQuery, useWorkspaceMutation, type FormField } from './workspace'
+import {
+  isInTunisia,
+  TUNISIA_MAX_LATITUDE, TUNISIA_MAX_LONGITUDE,
+  TUNISIA_MIN_LATITUDE, TUNISIA_MIN_LONGITUDE,
+} from './geo'
 import { Icon } from './Visuals'
 import type { AgentAccount, Line, ManagedMill, Opening } from './types'
 
@@ -239,7 +244,7 @@ function MillStatusDot({ status, label }: { status: ManagedMill['statut']; label
 }
 
 function MillSummary({ mill }: { mill: ManagedMill }) {
-  const { t, i18n } = useTranslation(['workspace', 'common'])
+  const { t, i18n } = useTranslation(['workspace', 'common', 'mills'])
   const client = useQueryClient()
   const canEdit = mill.permissions.gerer
   const [archiveOpen, setArchiveOpen] = useState(false)
@@ -299,8 +304,9 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
     if (lat !== '' && lng !== '') {
       const latitude = Number(lat)
       const longitude = Number(lng)
-      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) throw new Error(t('invalidForm'))
-      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new Error(t('invalidForm'))
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !isInTunisia(latitude, longitude)) {
+        throw new Error(t('mills:invalidCoordinates'))
+      }
       await savePosition(mill.id, { latitude, longitude })
     }
   })
@@ -395,14 +401,14 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
             <div className="mill-summary-gps-row">
               <label className="mill-summary-field">
                 <span>{t('latitude')}</span>
-                <input type="number" step="any" min={-90} max={90} dir="ltr" value={values.latitude}
-                  disabled={!canEdit || mutation.isPending}
+                <input type="number" step="any" min={TUNISIA_MIN_LATITUDE} max={TUNISIA_MAX_LATITUDE} dir="ltr"
+                  value={values.latitude} disabled={!canEdit || mutation.isPending}
                   onChange={event => update('latitude', event.target.value)} />
               </label>
               <label className="mill-summary-field">
                 <span>{t('longitude')}</span>
-                <input type="number" step="any" min={-180} max={180} dir="ltr" value={values.longitude}
-                  disabled={!canEdit || mutation.isPending}
+                <input type="number" step="any" min={TUNISIA_MIN_LONGITUDE} max={TUNISIA_MAX_LONGITUDE} dir="ltr"
+                  value={values.longitude} disabled={!canEdit || mutation.isPending}
                   onChange={event => update('longitude', event.target.value)} />
               </label>
             </div>
@@ -909,9 +915,14 @@ function TeamPanel({ mill }: { mill: ManagedMill }) {
                         </td>
                         <td>{t(member.peut_signaler_panne ? 'canReport' : 'cannotReport')}</td>
                         <td className="team-table-actions">
-                          <ActionButton action={() => revokeMember(mill.id, member.utilisateur_id)}>
-                            {t('revokeMember')}
-                          </ActionButton>
+                          <div className="team-row-actions">
+                            <ActionButton
+                              className="icon-button danger-button"
+                              action={() => revokeMember(mill.id, member.utilisateur_id)}>
+                              <Icon name="trash" />
+                              <span className="sr-only">{t('revokeMember')}</span>
+                            </ActionButton>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1224,7 +1235,7 @@ function DeleteAgentButton({ agent }: { agent: AgentAccount }) {
       <Icon name="trash" />
     </button>
   }
-  return <span className="inline-action agents-delete-confirm">
+  return <span className="agents-delete-confirm">
     <button type="button" className="icon-button confirm-button" aria-label={t('confirmDeleteAgent')}
       disabled={mutation.isPending} onClick={() => mutation.mutate(undefined)}>
       <Icon name="check" />
@@ -1233,6 +1244,5 @@ function DeleteAgentButton({ agent }: { agent: AgentAccount }) {
       disabled={mutation.isPending} onClick={() => setConfirming(false)}>
       <Icon name="close" />
     </button>
-    {mutation.error && <span role="alert" className="error">{mutation.error.message}</span>}
   </span>
 }

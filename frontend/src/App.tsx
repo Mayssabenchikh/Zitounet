@@ -63,6 +63,9 @@ function AppContent() {
   const staff = !!user && !farmer
   const staffShell = staff && /^\/(app(?:\/|$)|tableau-de-bord|reservations|gestion|agents|utilisateurs|profil|planning|operations|administration|statistiques|huileries|rapports)/.test(location.pathname)
   const showMarketingHeader = !authPage && !pending && !user
+  if (!pending && user?.must_change_password && location.pathname !== '/profil' && !authPage) {
+    return <Navigate replace to="/profil" />
+  }
   return <>
     <a className="skip-link" href="#main-content">{t('landing:skip')}</a>
     {!authPage && farmer && <FarmerHeader />}
@@ -89,7 +92,9 @@ function AppContent() {
     <div id={staffShell ? undefined : 'main-content'} tabIndex={-1}>
     <Suspense fallback={<main className="auth-loading"><p role="status">{t('loading')}</p></main>}>
     <Routes>
-      <Route path="/" element={staff ? <Navigate replace to={dashboardPath(user!)} /> : <HomePage />} />
+      <Route path="/" element={staff
+        ? <Navigate replace to={user!.must_change_password ? '/profil' : dashboardPath(user!)} />
+        : <HomePage />} />
       <Route path="/connexion" element={<AuthPage key="login" />} />
       <Route path="/inscription" element={<AuthPage key="register" register />} />
       <Route path="/activation-compte" element={<AccountActivationPage />} />

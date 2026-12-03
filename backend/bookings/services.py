@@ -325,7 +325,8 @@ def _locked_booking(booking_id, target_line_id=None):
 
 TRANSITIONS = {
     "confirm": ({"en_attente"}, "confirmee"),
-    "refuse": ({"en_attente", "confirmee", "a_replanifier", "en_retard"}, "refusee"),
+    # Conservé pour l’historique / API legacy ; l’UI n’expose plus que « Annuler ».
+    "refuse": ({"en_attente"}, "refusee"),
     "cancel": ({"en_attente", "confirmee", "a_replanifier", "en_retard"}, "annulee"),
     "reschedule": ({"en_attente", "confirmee", "a_replanifier", "en_retard"}, "en_attente"),
     "needs_reschedule": ({"en_attente", "confirmee", "en_retard"}, "a_replanifier"),
@@ -348,9 +349,10 @@ def _transition(*, reservation_id, auteur, action, motif="", debut_prevu=None,
         with _locked_booking(reservation_id, ligne_id) as (booking, lines):
             source = lines[booking.ligne_id]
             own = booking.agriculteur_id == actor.pk
-            permitted = _manager(actor, source.huilerie)
+            manager = _manager(actor, source.huilerie)
+            permitted = manager
             if action in {"cancel", "reschedule"}:
-                permitted = permitted or own
+                permitted = manager or own
             elif action in {"start", "finish", "mark_late", "mark_absent"}:
                 permitted = _operator(actor, source.huilerie)
             if not permitted:

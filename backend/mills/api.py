@@ -9,12 +9,14 @@ from .geography import definir_localisation, rechercher_huileries
 from .models import Huilerie, TypeOlive
 from .harvest import estimer_recolte
 from .gemini import enrichir_recommandations
+from .olive_types import creer_type_olive
 from .recommendations import RecommendationService
 from .calendar import rechercher_creneaux
 from .serializers import (
     AvailabilityRequestSerializer, GPSRequestSerializer, HarvestEstimateSerializer,
     HuilerieCarteSerializer, MillFilterSerializer, NearbyRequestSerializer,
-    RecommendationRequestSerializer, CalendarRequestSerializer, TypeOliveSerializer,
+    RecommendationRequestSerializer, CalendarRequestSerializer, TypeOliveCreateSerializer,
+    TypeOliveSerializer,
 )
 from core.views import validated
 
@@ -110,10 +112,29 @@ class HuilerieCalendarView(PublicReadView):
         return response
 
 
-class TypeOliveListView(PublicReadView):
+class TypeOliveListView(APIView):
+    """GET public (catalogue) ; POST réservé aux agriculteurs authentifiés."""
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get_authenticators(self):
+        if self.request.method == "POST":
+            return super().get_authenticators()
+        return []
+
     def get(self, request):
         varieties = TypeOlive.objects.filter(actif=True).order_by("ordre", "nom_fr", "pk")
         return Response(TypeOliveSerializer(varieties, many=True, context={"request": request}).data)
+
+    def post(self, request):
+        variety = creer_type_olive(auteur=request.user, **validated(TypeOliveCreateSerializer, request))
+        return Response(
+            TypeOliveSerializer(variety, context={"request": request}).data,
+            status=201,
+        )
 
 
 class HuilerieHarvestEstimateView(PublicReadView):

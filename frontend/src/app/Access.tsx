@@ -19,6 +19,9 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: st
   if (sessionError) return <main className="account-page"><p role="alert">{t('auth:sessionError')}</p>
     <button type="button" className="primary-button" onClick={refresh}>{t('retry')}</button></main>
   if (!user) return <Navigate replace to={`/connexion?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} />
+  if (user.must_change_password && location.pathname !== '/profil') {
+    return <Navigate replace to="/profil" />
+  }
   if (role && dashboardRole(user) !== role) return <StatusPage code={403} />
   return children
 }

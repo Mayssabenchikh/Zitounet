@@ -29,7 +29,7 @@
   "navGroupAdmin": "Administration",
   "navGroupAccount": "Compte",
   "actionPlanning": "Voir le planning du jour et démarrer les créneaux.",
-  "actionBookings": "Confirmer, refuser ou suivre les demandes.",
+  "actionBookings": "Confirmer, annuler ou suivre les demandes.",
   "actionOperations": "Consulter et clôturer les triturations.",
   "actionManageMills": "Gérer fiches, lignes, horaires et équipe.",
   "actionAssignedMills": "Accéder aux huileries où vous êtes habilité.",

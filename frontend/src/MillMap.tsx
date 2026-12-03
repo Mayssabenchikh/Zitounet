@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CircleMarker, MapContainer, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { isInTunisia, TUNISIA_MAP_BOUNDS } from './geo'
 import type { Mill, SearchPoint } from './types'
 
 interface Props {
@@ -62,7 +63,14 @@ function MapInteraction({
   useEffect(() => {
     map.attributionControl?.setPrefix('<a href="https://leafletjs.com">Leaflet</a>')
   }, [map])
-  useMapEvents({ click: event => onPoint({ longitude: event.latlng.lng, latitude: event.latlng.lat }) })
+  useMapEvents({
+    click: event => {
+      const latitude = event.latlng.lat
+      const longitude = event.latlng.lng
+      if (!isInTunisia(latitude, longitude)) return
+      onPoint({ longitude, latitude })
+    },
+  })
   const millsKey = mills.map(mill => `${mill.id}:${mill.latitude}:${mill.longitude}`).join('|')
   useEffect(() => {
     if (selected?.latitude != null && selected.longitude != null) {
@@ -110,7 +118,8 @@ export default function MillMap({ mills, origin, selected, fitResults = false, c
   const rtl = i18n.resolvedLanguage === 'ar'
   return <section className={`map-panel${chrome ? '' : ' map-panel-bare'}`} aria-label={t('mapLabel')}>
     {chrome && <div className="map-caption"><span className="status-dot" />{t('mapHint')}</div>}
-    <MapContainer center={[34.5, 9.5]} zoom={6} zoomControl={false} className="mill-map">
+    <MapContainer center={[34.5, 9.5]} zoom={6} zoomControl={false} className="mill-map"
+      maxBounds={TUNISIA_MAP_BOUNDS} maxBoundsViscosity={1} minZoom={6}>
       <TileLayer
         url={import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}
         attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${t('contributors')}`}

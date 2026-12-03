@@ -161,7 +161,8 @@ class PasswordView(PrivateAPIView):
         if not request.user.check_password(data.validated_data["current_password"]):
             error("invalid_credentials", _("Identifiants invalides ou compte inactif."))
         request.user.set_password(data.validated_data["new_password"])
-        request.user.save(update_fields=["password"])
+        request.user.must_change_password = False
+        request.user.save(update_fields=["password", "must_change_password"])
         update_session_auth_hash(request, request.user)
         return Response(session_data(request))
 

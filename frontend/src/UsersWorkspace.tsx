@@ -287,16 +287,17 @@ function UserAccountForm({ mode, person, onClose, onSaved }: {
   }
   function submit(event: FormEvent) {
     event.preventDefault()
-    mutation.mutate({
+    const body: Record<string, string> = {
       username: values.username.trim(),
       email: values.email.trim(),
-      password: values.password,
       role: values.role,
       phone_number: values.phone_number.trim(),
       first_name: values.first_name.trim(),
       last_name: values.last_name.trim(),
       preferred_language: values.preferred_language,
-    })
+    }
+    if (mode === 'edit' && values.password) body.password = values.password
+    mutation.mutate(body)
   }
   return <form className="agents-dialog-body" onSubmit={submit} aria-label={t(mode === 'create' ? 'createUser' : 'editUser')}>
     <div className="agents-dialog-head">
@@ -332,11 +333,11 @@ function UserAccountForm({ mode, person, onClose, onSaved }: {
             onChange={event => update('email', event.target.value)} />
         </span>
       </label>
-      <label className="agents-field">
-        <span>{mode === 'create' ? t('auth:password') : t('passwordOptional')}</span>
+      {mode === 'edit' && <label className="agents-field">
+        <span>{t('passwordOptional')}</span>
         <span className="agents-input agents-input-password">
           <Icon name="lock" />
-          <input required={mode === 'create'} type={showPassword ? 'text' : 'password'} maxLength={128}
+          <input type={showPassword ? 'text' : 'password'} maxLength={128}
             autoComplete="new-password" dir="ltr" value={values.password}
             onChange={event => update('password', event.target.value)} />
           <button type="button" className="icon-button" aria-pressed={showPassword}
@@ -345,7 +346,7 @@ function UserAccountForm({ mode, person, onClose, onSaved }: {
             <Icon name={showPassword ? 'eyeOff' : 'eye'} />
           </button>
         </span>
-      </label>
+      </label>}
       <label className="agents-field">
         <span>{t('role')}</span>
         <span className="agents-input">

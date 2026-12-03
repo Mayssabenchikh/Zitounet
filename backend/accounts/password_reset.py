@@ -55,5 +55,8 @@ def confirm_password_reset(*, uid, token, new_password, confirmation):
     if not form.is_valid():
         raise ValidationError({key: list(values) for key, values in form.errors.items()})
     form.save()
+    if user.must_change_password:
+        user.must_change_password = False
+        user.save(update_fields=["must_change_password"])
     # Le hash change : les anciennes sessions et les anciens jetons deviennent invalides.
     return {"message": _("Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe.")}

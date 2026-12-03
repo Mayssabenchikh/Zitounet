@@ -21,7 +21,7 @@ def is_admin(user):
 
 
 def can_manage_members(user, mill):
-    return is_admin(user) or mill.proprietaire_id == user.pk
+    return mill.proprietaire_id == user.pk
 
 
 def can_manage_mill(user, mill):

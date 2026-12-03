@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { checkAvailability, estimateHarvest, getOliveTypes } from './api'
+import { checkAvailability, createOliveType, estimateHarvest, getOliveTypes } from './api'
 import { date, isoToTunisInput, number, tomorrowMorning, tunisInputToISO } from './format'
 import BookingRequest from './BookingRequest'
 import { useAuth } from './Auth'
@@ -11,6 +12,27 @@ import RecommendationsPanel from './RecommendationsPanel'
 import SlotCalendar from './SlotCalendar'
 import { joinWaitlist } from './workspaceApi'
 import { Icon } from './Visuals'
+
+function useModalDialog(open: boolean, onClose: () => void) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  useEffect(() => {
+    const node = dialogRef.current
+    if (!node) return
+    const onDialogClose = () => onCloseRef.current()
+    node.addEventListener('close', onDialogClose)
+    if (open) {
+      if (!node.open) node.showModal()
+    } else if (node.open) {
+      node.close()
+    }
+    return () => {
+      node.removeEventListener('close', onDialogClose)
+    }
+  }, [open])
+  return dialogRef
+}
 
 const REASON_CODES = [
   'outside_opening', 'mill_closed', 'line_unavailable', 'slot_conflict',
@@ -25,12 +47,15 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
   const { t, i18n } = useTranslation(['bookings', 'common'])
   const language = i18n.resolvedLanguage ?? 'fr'
   const { user } = useAuth()
+  const client = useQueryClient()
+  const canAddOliveType = user?.role === 'agriculteur' && !user.is_administrator
   const [receipt, setReceipt] = useState<{ userId: number; booking: Booking } | null>(null)
   const [bookingError, setBookingError] = useState<{ userId: number; message: string } | null>(null)
   const [waitlistMessage, setWaitlistMessage] = useState('')
   const [waitlistBusy, setWaitlistBusy] = useState(false)
   const [quantity, setQuantity] = useState(initialSlot?.quantity ?? '1500')
   const [oliveTypeId, setOliveTypeId] = useState('')
+  const [addingOliveType, setAddingOliveType] = useState(false)
   const [start, setStart] = useState(() => initialSlot ? isoToTunisInput(initialSlot.start) : tomorrowMorning())
   const [error, setError] = useState('')
   const [request, setRequest] = useState<{ quantity: string; start: string; typeOliveId: number } | null>(null)
@@ -105,6 +130,20 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
     }
   }
 
+  const closeOliveTypeDialog = useCallback(() => {
+    setAddingOliveType(false)
+  }, [])
+
+  const onOliveTypeCreated = useCallback(async (id: number) => {
+    await client.invalidateQueries({ queryKey: ['olive-types'] })
+    setOliveTypeId(String(id))
+    setAddingOliveType(false)
+    setRequest(null)
+    setWaitlistMessage('')
+    setReceipt(null)
+    setBookingError(null)
+  }, [client])
+
   const estimateBlock = estimate.data && (
     <div className="harvest-estimate" role="status" aria-live="polite">
       <div className="harvest-estimate-head">
@@ -169,11 +208,20 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
             </>
           )}
         </div>
-        {!embedded && (
-          <button type="button" className="avail-close" onClick={onClose} aria-label={t('common:close')}>
-            <Icon name="close" />
-          </button>
-        )}
+        <div className="avail-head-actions">
+          {canAddOliveType && (
+            <button type="button" className="primary-button avail-add-olive-btn"
+              onClick={() => setAddingOliveType(true)}>
+              <Icon name="plus" />
+              <span>{t('addOliveType')}</span>
+            </button>
+          )}
+          {!embedded && (
+            <button type="button" className="avail-close" onClick={onClose} aria-label={t('common:close')}>
+              <Icon name="close" />
+            </button>
+          )}
+        </div>
       </div>
 
       <ol className="booking-steps avail-steps" aria-label={t('stepsLabel')}>
@@ -194,8 +242,8 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
               }} />
           </span>
         </label>
-        <label className="avail-field avail-field-olive" htmlFor="olive-type">
-          <span className="avail-field-label">{t('oliveType')}</span>
+        <div className="avail-field avail-field-olive">
+          <label className="avail-field-label" htmlFor="olive-type">{t('oliveType')}</label>
           <span className="avail-field-control">
             <select id="olive-type" value={oliveTypeId} required
               onChange={event => {
@@ -208,7 +256,7 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
               ))}
             </select>
           </span>
-        </label>
+        </div>
         <label className="avail-field avail-field-start" htmlFor="slot-start">
           <span className="avail-field-label">{t('start')}</span>
           <span className="avail-field-control">
@@ -384,6 +432,10 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
     </div>
   )
 
+  const oliveDialog = canAddOliveType ? (
+    <AddOliveTypeDialog open={addingOliveType} onClose={closeOliveTypeDialog} onCreated={onOliveTypeCreated} />
+  ) : null
+
   if (embedded) {
     return (
       <div className="availability-panel availability-panel-modern availability-panel-embedded" aria-labelledby="availability-title">
@@ -395,6 +447,7 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
             {resultsBlock}
           </section>
         )}
+        {oliveDialog}
       </div>
     )
   }
@@ -403,6 +456,110 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
     <section className="availability-panel availability-panel-modern" aria-labelledby="availability-title">
       {formBlock}
       {resultsBlock}
+      {oliveDialog}
     </section>
+  )
+}
+
+function AddOliveTypeDialog({ open, onClose, onCreated }: {
+  open: boolean
+  onClose: () => void
+  onCreated: (id: number) => void | Promise<void>
+}) {
+  const { t } = useTranslation(['bookings', 'common'])
+  const dialogRef = useModalDialog(open, onClose)
+  const [name, setName] = useState('')
+  const [yieldValue, setYieldValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setError(t('invalidOliveType'))
+      return
+    }
+    const yieldText = yieldValue.trim()
+    if (yieldText && (!/^\d+(\.\d{1,2})?$/.test(yieldText) || Number(yieldText) <= 0 || Number(yieldText) >= 100)) {
+      setError(t('addOliveTypeYieldHint'))
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const created = await createOliveType({
+        nom_fr: trimmed,
+        ...(yieldText ? { rendement_huile_pct: yieldText } : {}),
+      })
+      await onCreated(created.id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common:networkError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!open) {
+      setName('')
+      setYieldValue('')
+      setError('')
+      setBusy(false)
+    }
+  }, [open])
+
+  return createPortal(
+    <dialog ref={dialogRef} className="agents-dialog mills-dialog avail-olive-dialog"
+      aria-labelledby="add-olive-type-title"
+      onCancel={event => { event.preventDefault(); onClose() }}>
+      <form className="agents-dialog-body mills-dialog-body avail-olive-dialog-body" onSubmit={submit}>
+        <div className="agents-dialog-head">
+          <div className="agents-dialog-title">
+            <span className="agents-dialog-badge" aria-hidden="true"><Icon name="leaf" /></span>
+            <div>
+              <h2 id="add-olive-type-title">{t('addOliveType')}</h2>
+              <p>{t('addOliveTypeHelp')}</p>
+            </div>
+          </div>
+          <button type="button" className="icon-button agents-dialog-close" aria-label={t('common:close')}
+            onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="avail-olive-dialog-fields">
+          <label className="avail-field" htmlFor="new-olive-name">
+            <span className="avail-field-label">{t('addOliveTypeName')}</span>
+            <span className="avail-field-control">
+              <Icon name="leaf" />
+              <input id="new-olive-name" maxLength={80} value={name} autoComplete="off"
+                onChange={event => setName(event.target.value)} />
+            </span>
+          </label>
+          <label className="avail-field" htmlFor="new-olive-yield">
+            <span className="avail-field-label">{t('addOliveTypeYield')}</span>
+            <span className="avail-field-control">
+              <Icon name="chart" />
+              <input id="new-olive-yield" type="number" min="0.01" max="99.99" step="0.01"
+                inputMode="decimal" value={yieldValue} placeholder="18"
+                onChange={event => setYieldValue(event.target.value)} />
+            </span>
+          </label>
+          <p className="field-hint">{t('addOliveTypeYieldHint')}</p>
+          {error && <p role="alert" className="error">{error}</p>}
+        </div>
+        <div className="agents-dialog-actions">
+          <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>
+            {t('addOliveTypeCancel')}
+          </button>
+          <button type="submit" className="primary-button agents-save-button" disabled={busy}>
+            <Icon name="plus" />
+            <span>{busy ? t('addOliveTypeBusy') : t('addOliveTypeSave')}</span>
+          </button>
+        </div>
+      </form>
+    </dialog>,
+    document.body,
   )
 }

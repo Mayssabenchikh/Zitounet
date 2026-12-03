@@ -16,7 +16,8 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = get_user_model()
         fields = ["id", "username", "email", "first_name", "last_name", "phone_number",
-                  "role", "preferred_language", "is_active", "is_administrator", "can_access_admin"]
+                  "role", "preferred_language", "is_active", "is_administrator", "can_access_admin",
+                  "must_change_password"]
         read_only_fields = fields
 
 
@@ -42,19 +43,11 @@ class RegistrationSerializer(ProfileInputSerializer):
 class AdminCreateUserSerializer(InputSerializer):
     username = serializers.CharField(max_length=150, validators=get_user_model()._meta.get_field("username").validators)
     email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
     role = serializers.ChoiceField(choices=get_user_model().Role.choices)
     first_name = serializers.CharField(max_length=150, allow_blank=True, required=False, default="")
     last_name = serializers.CharField(max_length=150, allow_blank=True, required=False, default="")
     phone_number = serializers.CharField(max_length=20, allow_blank=True, required=False, default="")
     preferred_language = serializers.ChoiceField(choices=["fr", "ar", "en"], required=False, default="fr")
-
-    def validate(self, attrs):
-        validate_password(attrs["password"], get_user_model()(
-            username=attrs["username"], email=attrs["email"],
-            first_name=attrs.get("first_name", ""), last_name=attrs.get("last_name", ""),
-        ))
-        return attrs
 
 
 class AdminUpdateUserSerializer(InputSerializer):

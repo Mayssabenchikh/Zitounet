@@ -38,7 +38,7 @@
 .resource-form label { margin-block: 0 .45rem; }
 .resource-form textarea { font: inherit; color: var(--ink); width: 100%; min-height: 90px;
   padding: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); resize: vertical; }
-.resource-form textarea:focus-visible { outline: 3px solid var(--olive-sage); outline-offset: 2px; }
+.resource-form textarea:focus-visible { outline: none; box-shadow: none; }
 .checkbox-field { display: flex; gap: .8rem; align-items: center; }
 .checkbox-field input { width: 22px; min-height: 22px; accent-color: var(--olive); }
 .checkbox-field label { margin: 0; }
@@ -130,7 +130,7 @@
 }
 .bookings-filter-panel select:focus,
 .bookings-filter-panel input:focus {
-  outline: none; border-color: var(--olive); box-shadow: 0 0 0 3px #75834A22;
+  outline: none; box-shadow: none;
 }
 .bookings-filter-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -297,7 +297,9 @@
 /* display:flex must not apply when closed — it overrides UA dialog:not([open]){display:none}
    and the empty dialog collapses to a 1px box-shadow line across the row. */
 .bookings-actions-dialog.agents-dialog[open],
-.bookings-actions-dialog.mills-dialog[open] {
+.bookings-actions-dialog.mills-dialog[open],
+.bookings-history-dialog.agents-dialog[open],
+.bookings-history-dialog.mills-dialog[open] {
   display: flex;
   flex-direction: column;
 }
@@ -771,7 +773,7 @@
 }
 .planning-filter-field input:focus,
 .planning-filter-field select:focus {
-  outline: none; border-color: var(--olive); box-shadow: 0 0 0 3px #606c381a;
+  outline: none; box-shadow: inset 0 1px 0 #ffffff80;
 }
 .planning-filter-actions {
   display: flex; flex-wrap: nowrap; align-items: center; gap: .55rem;
@@ -972,7 +974,7 @@
 .mill-row-address .ui-icon { width: .9rem; height: .9rem; flex: 0 0 auto; }
 .mill-row-access { font-weight: 650; color: var(--ink); }
 .mill-row-actions {
-  display: inline-flex; align-items: center; justify-content: flex-end; gap: .25rem;
+  display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .25rem;
   padding: 0 .1rem;
 }
 .mill-row-actions .icon-button {
@@ -1122,8 +1124,7 @@
 .mill-summary-field select:hover { border-color: #c5d0a8; }
 .mill-summary-field input:focus,
 .mill-summary-field select:focus {
-  outline: none; border-color: var(--olive); background: #fff;
-  box-shadow: 0 0 0 3px rgb(73 107 44 / 14%);
+  outline: none; background: #fff; box-shadow: none;
 }
 .mill-summary-field input:disabled,
 .mill-summary-field select:disabled { opacity: .72; cursor: not-allowed; }
@@ -1181,8 +1182,7 @@
 .mills-dialog-body .resource-form input:focus,
 .mills-dialog-body .resource-form select:focus,
 .mills-dialog-body .resource-form textarea:focus {
-  outline: none; border-color: var(--olive); background: #fff;
-  box-shadow: 0 0 0 3px rgb(73 107 44 / 14%);
+  outline: none; background: #fff; box-shadow: none;
 }
 .mills-dialog-body .resource-form textarea { min-height: 5.5rem; resize: vertical; }
 .mills-dialog-body .resource-form .checkbox-field {
@@ -1259,8 +1259,15 @@
 }
 .lines-table tbody tr:hover { background: #fbfcf7; }
 .lines-name { font-weight: 700; color: var(--dark); }
-.lines-table-actions { text-align: end; width: 1%; white-space: nowrap; }
-.lines-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: .45rem; }
+.lines-table-actions { text-align: end; width: 1%; white-space: nowrap; vertical-align: middle; }
+.lines-row-actions {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .35rem;
+}
+.lines-row-actions .lines-breakdown-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  min-height: 2.15rem; padding: .28rem .7rem; margin: 0; line-height: 1;
+}
+.lines-row-actions .lines-breakdown-button .ui-icon { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
 .lines-breakdown-button {
   width: auto; min-height: 2.15rem; padding: 0 .85rem; gap: .4rem;
   font-size: .78rem; border-color: #E4C8C0; color: #6B3D32; background: #F8F1EF;
@@ -1413,10 +1420,11 @@
   flex: 1; min-height: 0; overflow: auto;
 }
 .openings-day-item {
-  display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: .75rem; align-items: start;
+  display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: .75rem; align-items: center;
   padding: .85rem .8rem .85rem .7rem; border-radius: 16px; border: 1px solid #e4ebcf; background: #fff;
   box-shadow: 0 6px 16px #28361808;
 }
+.openings-day-item > .icon-button { align-self: center; }
 .openings-day-rail { width: 4px; align-self: stretch; border-radius: 999px; }
 .openings-day-rail-ouverte { background: #31a524; }
 .openings-day-rail-fermee { background: #f59e0b; }
@@ -1478,7 +1486,14 @@
 }
 .team-table tbody tr:hover { background: #fbfcf7; }
 .team-agent-name { font-weight: 700; color: var(--dark); }
-.team-table-actions { text-align: end; width: 1%; white-space: nowrap; }
+.team-table-actions { text-align: end; width: 1%; white-space: nowrap; vertical-align: middle; }
+.team-table-actions .inline-action,
+.team-row-actions {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .2rem;
+}
+.team-row-actions .inline-action { gap: .2rem; flex-wrap: nowrap; }
+.team-row-actions .icon-button { margin: 0; }
+.team-row-actions .error { display: none; }
 .team-pagination {
   flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: .65rem 1rem; padding: .75rem 1.05rem; border-block-start: 1px solid #eef1e4; background: #f7faef;
@@ -1516,12 +1531,22 @@
 }
 .agents-table tbody td {
   padding: .9rem 1rem; border-block-start: 1px solid var(--line); color: var(--ink); font-weight: 500;
+  vertical-align: middle;
 }
 .agents-table tbody tr:hover { background: #F7F8F3; }
 .agents-table td, .agents-table th { white-space: nowrap; text-align: start; }
 .agents-table td:nth-child(2) { white-space: normal; }
-.agents-table-actions { text-align: end; width: 1%; }
-.agents-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: .2rem; }
+.agents-table-actions { text-align: end; width: 1%; white-space: nowrap; vertical-align: middle; }
+.agents-row-actions {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .2rem;
+}
+.agents-delete-confirm {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .2rem;
+}
+.agents-row-actions > .icon-button,
+.agents-row-actions > .agents-delete-confirm {
+  flex: 0 0 auto; align-self: center;
+}
 .agents-pagination {
   flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: .75rem 1rem; padding: .75rem 1rem; border-block-start: 1px solid var(--line); background: var(--olive-soft);
@@ -1539,11 +1564,13 @@
 }
 .icon-button {
   display: inline-flex; align-items: center; justify-content: center;
+  align-self: center; flex: 0 0 auto;
   width: 2.15rem; height: 2.15rem; padding: 0; border: 1px solid transparent;
   border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer;
+  font-size: inherit; line-height: 1;
   transition: background var(--transition), color var(--transition), border-color var(--transition);
 }
-.icon-button .ui-icon { width: 1.05rem; height: 1.05rem; }
+.icon-button .ui-icon { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
 .icon-button:hover { background: var(--olive-soft); }
 .icon-button:focus-visible { outline: 3px solid var(--olive-sage); outline-offset: 2px; }
 .icon-button.danger-button { color: #8B3A2A; }
@@ -1620,7 +1647,7 @@
   display: flex; align-items: center; gap: .55rem; min-height: 2.85rem; padding: 0 .85rem;
   border: 1px solid #d7dec4; border-radius: 14px; background: #fbfcf8;
 }
-.agents-input:focus-within { border-color: var(--olive); box-shadow: 0 0 0 3px #606c381a; background: white; }
+.agents-input:focus-within { outline: none; box-shadow: none; background: white; }
 .agents-input .ui-icon { width: 1.05rem; height: 1.05rem; color: #7a866c; flex: 0 0 auto; }
 .agents-input input,
 .agents-input select {
