@@ -412,6 +412,130 @@ body:has(.farmer-header) .profile-page {
   justify-content:center;
   align-items:center;
 }
+.profile-page.is-password-gate {
+  position:relative;
+  isolation:isolate;
+  min-height:calc(100svh - 4.75rem);
+  padding:clamp(28px, 5vh, 56px) clamp(18px, 4vw, 40px);
+  justify-content:center;
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 18%, #dfe8c888 0%, transparent 58%),
+    radial-gradient(ellipse 55% 45% at 88% 78%, #c9d4a855 0%, transparent 52%),
+    linear-gradient(165deg, #f4f6ef 0%, #e8eedc 48%, #f7f8f2 100%);
+  overflow:hidden;
+}
+.profile-page.is-password-gate::before {
+  content:"";
+  position:absolute; inset:-20% -10%;
+  background:
+    radial-gradient(circle at 30% 40%, #ffffff66 0 1px, transparent 1.5px),
+    radial-gradient(circle at 70% 60%, #75834a22 0 1px, transparent 1.5px);
+  background-size:28px 28px, 36px 36px;
+  opacity:.55;
+  pointer-events:none;
+  z-index:0;
+  animation:password-gate-drift 28s linear infinite;
+}
+@keyframes password-gate-drift {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-18px, 12px, 0); }
+}
+.password-gate {
+  position:relative; z-index:1;
+  width:min(100%, 26.5rem);
+  display:grid; gap:1.35rem;
+  padding:clamp(1.5rem, 3vw, 2rem) clamp(1.35rem, 3vw, 1.85rem) 1.75rem;
+  border-radius:22px;
+  border:1px solid #d7e0c4;
+  background:
+    linear-gradient(180deg, #fffcf7ee 0%, #f7f9f1f2 100%);
+  box-shadow:
+    0 1px 0 #ffffffcc inset,
+    0 18px 42px #28361814;
+  animation:password-gate-in .45s ease-out both;
+}
+@keyframes password-gate-in {
+  from { opacity:0; transform:translateY(14px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.password-gate-brand {
+  margin:0;
+  font-family:var(--font-display);
+  font-size:1.55rem;
+  font-weight:700;
+  letter-spacing:-.04em;
+  color:var(--profile-green-dark);
+  line-height:1;
+}
+.password-gate-identity {
+  display:flex; align-items:center; gap:.85rem;
+  padding:.15rem 0 .1rem;
+}
+.password-gate-avatar {
+  width:2.75rem; height:2.75rem; border-radius:999px;
+  display:grid; place-items:center; flex-shrink:0;
+  font-size:.85rem; font-weight:750; letter-spacing:.04em; color:#fff;
+  background:linear-gradient(145deg, #6f8348, #3f522c);
+  box-shadow:0 4px 12px #28361818;
+}
+.password-gate-name {
+  margin:0; font-size:.98rem; font-weight:700; color:var(--profile-text); line-height:1.2;
+}
+.password-gate-role {
+  margin:.2rem 0 0; font-size:.68rem; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--profile-green);
+}
+.password-gate-intro { display:grid; gap:.45rem; }
+.password-gate-intro h1 {
+  margin:0;
+  font-family:var(--font-display);
+  font-size:clamp(1.35rem, 3.4vw, 1.7rem);
+  font-weight:700;
+  letter-spacing:-.03em;
+  line-height:1.2;
+  color:var(--profile-text);
+}
+.password-gate-intro p {
+  margin:0; color:var(--profile-muted); font-size:.88rem; line-height:1.5;
+}
+.password-gate-form { display:grid; gap:1rem; margin:0; }
+.password-gate .profile-control {
+  min-height:48px; height:48px; border-radius:14px;
+  border-color:#d4dbc4; background:#fff;
+}
+.password-gate .profile-control:hover { border-color:#c2cdb0; }
+.password-gate .profile-hint { margin:.15rem 0 0; }
+.password-gate-submit {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:100%; min-height:3rem; margin-block-start:.35rem;
+  border:0; border-radius:14px; cursor:pointer;
+  font:inherit; font-size:.95rem; font-weight:700; color:#fff;
+  background:linear-gradient(180deg, #6f8348 0%, #515e32 100%);
+  box-shadow:0 1px 0 #ffffff33 inset, 0 10px 22px #3f522c28;
+  transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.password-gate-submit:hover:not(:disabled) {
+  transform:translateY(-1px);
+  filter:brightness(1.04);
+  box-shadow:0 1px 0 #ffffff44 inset, 0 14px 26px #3f522c33;
+}
+.password-gate-submit:disabled { opacity:.6; cursor:wait; }
+.password-gate .error,
+.password-gate .profile-status { margin:0; }
+.dashboard-content .profile-page.is-password-gate {
+  min-height:100%;
+  border-radius:18px;
+  margin:-4px;
+}
+html[dir="rtl"] .password-gate-brand,
+html[dir="rtl"] .password-gate-intro h1 {
+  font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  letter-spacing:0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-page.is-password-gate::before,
+  .password-gate { animation:none; }
+}
 .dashboard-content .profile-shell { margin-block:0; }
 .profile-shell {
   width:100%; max-width:1180px;

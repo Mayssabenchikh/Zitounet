@@ -70,6 +70,70 @@ function ProfileForm({ user }: { user: UserProfile }) {
   const role = dashboardRole(user)
   const name = displayName(user)
 
+  if (mustChange) {
+    return <main className="profile-page is-password-gate">
+      <div className="password-gate" aria-labelledby="password-gate-heading">
+        <p className="password-gate-brand">ZitouNet</p>
+        <div className="password-gate-identity">
+          <span className="password-gate-avatar" aria-hidden="true">{displayInitials(user)}</span>
+          <div>
+            <p className="password-gate-name">{name}</p>
+            <p className="password-gate-role">{t(`workspace:roles.${role}`)}</p>
+          </div>
+        </div>
+        <header className="password-gate-intro">
+          <h1 id="password-gate-heading">{t('mustChangePasswordTitle')}</h1>
+          <p>{t('mustChangePasswordHelp')}</p>
+        </header>
+        <form className="password-gate-form" onSubmit={submitPassword}>
+          <label className="profile-field" htmlFor="current-password">
+            <span className="profile-label">{t('portal:currentPassword')}</span>
+            <span className="profile-control">
+              <input id="current-password" type={showCurrent ? 'text' : 'password'} autoComplete="current-password"
+                maxLength={128} required value={current} onChange={event => setCurrent(event.target.value)} />
+              <button type="button" className="profile-toggle" aria-pressed={showCurrent}
+                aria-label={t(showCurrent ? 'portal:hidePassword' : 'portal:showPassword')}
+                onClick={() => setShowCurrent(value => !value)}>
+                <Icon name={showCurrent ? 'eyeOff' : 'eye'} />
+              </button>
+            </span>
+          </label>
+          <label className="profile-field" htmlFor="new-password">
+            <span className="profile-label">{t('portal:newPassword')}</span>
+            <span className="profile-control">
+              <input id="new-password" type={showNext ? 'text' : 'password'} autoComplete="new-password"
+                maxLength={128} required value={password} onChange={event => setPassword(event.target.value)} />
+              <button type="button" className="profile-toggle" aria-pressed={showNext}
+                aria-label={t(showNext ? 'portal:hidePassword' : 'portal:showPassword')}
+                onClick={() => setShowNext(value => !value)}>
+                <Icon name={showNext ? 'eyeOff' : 'eye'} />
+              </button>
+            </span>
+            <span className="profile-hint">{t('passwordHelp')}</span>
+          </label>
+          <label className="profile-field" htmlFor="confirm-password">
+            <span className="profile-label">{t('portal:confirmPassword')}</span>
+            <span className="profile-control">
+              <input id="confirm-password" type={showNext ? 'text' : 'password'} autoComplete="new-password"
+                maxLength={128} required value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+              <button type="button" className="profile-toggle" aria-pressed={showNext}
+                aria-label={t(showNext ? 'portal:hidePassword' : 'portal:showPassword')}
+                onClick={() => setShowNext(value => !value)}>
+                <Icon name={showNext ? 'eyeOff' : 'eye'} />
+              </button>
+            </span>
+          </label>
+          {invalid && <p role="alert" className="error">{t('portal:passwordMismatch')}</p>}
+          {passwordMutation.error && <p role="alert" className="error">{passwordMutation.error.message}</p>}
+          {passwordMutation.isSuccess && <p role="status" className="profile-status">{t('portal:passwordChanged')}</p>}
+          <button type="submit" className="password-gate-submit" disabled={passwordMutation.isPending}>
+            <span>{t('portal:changePassword')}</span>
+          </button>
+        </form>
+      </div>
+    </main>
+  }
+
   return <main className="profile-page">
     <section className="profile-shell" aria-labelledby="profile-heading">
       <header className="profile-head">
@@ -80,14 +144,12 @@ function ProfileForm({ user }: { user: UserProfile }) {
             <h1 id="profile-heading">{name}</h1>
             <span className="profile-role">{t(`workspace:roles.${role}`)}</span>
           </div>
-          <p className="profile-desc">{t(mustChange ? 'mustChangePasswordHelp' : 'profileIntro')}</p>
+          <p className="profile-desc">{t('profileIntro')}</p>
         </div>
       </header>
 
-      {mustChange && <p className="error" role="alert">{t('mustChangePasswordTitle')}</p>}
-
       <div className="profile-body">
-        {!mustChange && <form className="profile-column" onSubmit={submitProfile} aria-labelledby="profile-details-heading">
+        <form className="profile-column" onSubmit={submitProfile} aria-labelledby="profile-details-heading">
           <div className="profile-card-head">
             <span className="profile-card-icon" aria-hidden="true"><Icon name="user" /></span>
             <div>
@@ -133,16 +195,16 @@ function ProfileForm({ user }: { user: UserProfile }) {
               <span>{t('save')}</span>
             </button>
           </div>
-        </form>}
+        </form>
 
-        {!mustChange && <div className="profile-divider" aria-hidden="true" />}
+        <div className="profile-divider" aria-hidden="true" />
 
         <form className="profile-column" aria-labelledby="profile-security-heading" onSubmit={submitPassword}>
           <div className="profile-card-head">
             <span className="profile-card-icon profile-card-icon-security" aria-hidden="true"><Icon name="lock" /></span>
             <div>
-              <h2 id="profile-security-heading">{t(mustChange ? 'mustChangePasswordTitle' : 'profileSecurity')}</h2>
-              <p>{t(mustChange ? 'mustChangePasswordHelp' : 'profileSecurityHelp')}</p>
+              <h2 id="profile-security-heading">{t('profileSecurity')}</h2>
+              <p>{t('profileSecurityHelp')}</p>
             </div>
           </div>
           <div className="profile-fields">
@@ -179,6 +241,11 @@ function ProfileForm({ user }: { user: UserProfile }) {
                 <Icon name="lock" />
                 <input id="confirm-password" type={showNext ? 'text' : 'password'} autoComplete="new-password"
                   maxLength={128} required value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+                <button type="button" className="profile-toggle" aria-pressed={showNext}
+                  aria-label={t(showNext ? 'portal:hidePassword' : 'portal:showPassword')}
+                  onClick={() => setShowNext(value => !value)}>
+                  <Icon name={showNext ? 'eyeOff' : 'eye'} />
+                </button>
               </span>
             </label>
           </div>
