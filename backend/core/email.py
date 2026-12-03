@@ -1,7 +1,9 @@
 """Small email boundary shared by account and booking notifications."""
 
 import logging
+import threading
 
+from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 
@@ -21,6 +23,26 @@ def send_email(*, subject, text_body, html_body, recipient):
         return 0
 
 
+def _async_delivery_enabled():
+    """SMTP stays off the request thread; console/locmem stay synchronous for tests."""
+    if not getattr(settings, "EMAIL_ASYNC", True):
+        return False
+    return "smtp" in str(getattr(settings, "EMAIL_BACKEND", "")).casefold()
+
+
 def send_after_commit(callback):
-    """Run delivery only after the surrounding business transaction commits."""
-    transaction.on_commit(callback, robust=True)
+    """Queue delivery after commit without blocking the HTTP response on SMTP."""
+
+    def run():
+        try:
+            callback()
+        except Exception as exc:
+            logger.error("ZitouNet post-commit email task failed (%s)", type(exc).__name__)
+
+    def schedule():
+        if _async_delivery_enabled():
+            threading.Thread(target=run, name="zitounet-email", daemon=True).start()
+        else:
+            run()
+
+    transaction.on_commit(schedule, robust=True)

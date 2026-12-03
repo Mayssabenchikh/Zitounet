@@ -20,6 +20,7 @@
   "address": "Address",
   "governorate": "Governorate",
   "phone": "Phone number",
+  "triturationTariff": "Milling tariff (TND/kg)",
   "status": "Status",
   "millWorkspace": "Olive mill workspace",
   "millSections": "Olive mill sections",
@@ -147,14 +148,44 @@
   "emptyFilteredBookings": "No bookings match these filters.",
   "allMills": "All my mills",
   "actualQuantity": "Actual quantity (kg)",
+  "actualLitres": "Actual oil litres",
+  "finalPayment": "Final payment (TND)",
+  "acidity": "Acidity (%)",
+  "reportComment": "Comment for the farmer",
+  "harvestReportHelp": "Enter measured values after processing. The farmer receives a notification.",
+  "oliveTypeValue": "Variety: {{name}}",
+  "estimatedLitres": "Estimated oil: {{amount}} L",
+  "estimatedPayment": "Estimated payment: {{amount}} TND",
+  "reportAlreadySent": "A harvest report has already been sent.",
   "observation": "Notes",
   "newStart": "New start — Tunisia time",
   "rescheduleHelp": "The request stays on the same processing line, with availability checked again and a new confirmation deadline.",
   "serverCheck": "The server checks status, permissions and business rules before recording the action.",
   "findAlternative": "Find another olive mill",
   "manageBooking": "Manage",
-  "manageBookingHelp": "Mill proposal, nearby backup and actions.",
+  "manageBookingHelp": "Decisions, reasons and follow-up for this booking.",
   "actionsSection": "Actions",
+  "decisionActions": "Decision",
+  "adjustActions": "Adjustments",
+  "confirmActionEyebrow": "Confirmation",
+  "confirmActions": {
+    "confirmer": {
+      "title": "Confirm this booking?",
+      "body": "Booking #{{id}} for {{mill}} will be marked as confirmed."
+    },
+    "annuler": {
+      "title": "Cancel this booking?",
+      "body": "Booking #{{id}} will be cancelled. The farmer will be notified."
+    },
+    "demarrer": {
+      "title": "Start processing?",
+      "body": "Booking #{{id}} will move in progress and the actual start time will be recorded."
+    },
+    "valider-proposition": {
+      "title": "Validate the proposal?",
+      "body": "The new slot will be applied to booking #{{id}} and the farmer will be notified."
+    }
+  },
   "proposalPendingTitle": "Reschedule proposal ready",
   "history": "View history",
   "historyShort": "History",
@@ -296,8 +327,23 @@
     "absent": "Mark no-show",
     "valider-proposition": "Validate proposal",
     "demarrer": "Start processing",
-    "terminer": "Finish processing"
+    "terminer": "Finish processing",
+    "rapport-recolte": "Send harvest report"
   },
+  "actionDone": {
+    "confirmer": "Booking confirmed.",
+    "refuser": "Booking refused.",
+    "annuler": "Booking cancelled.",
+    "a-replanifier": "Rescheduling requested.",
+    "replanifier": "Booking rescheduled.",
+    "retard": "Late arrival recorded.",
+    "absent": "No-show recorded.",
+    "valider-proposition": "Proposal validated.",
+    "demarrer": "Processing started.",
+    "terminer": "Processing finished.",
+    "rapport-recolte": "Harvest report sent."
+  },
+  "actionWorking": "Working on it…",
   "proposalPending": "Reschedule proposal ready: {{mill}} — {{start}} → {{end}}",
   "proposalValidateHelp": "Validation applies the new slot and notifies the farmer.",
   "incidentActions": {

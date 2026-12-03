@@ -28,5 +28,29 @@
   "userMenu": "قائمة حساب {{name}}",
   "userMenuExpanded": "فتح قائمة الحساب",
   "userMenuCollapsed": "إغلاق قائمة الحساب",
-  "avatar": "صورة حساب {{name}}"
+  "avatar": "صورة حساب {{name}}",
+  "myReports": "تقاريري",
+  "myReportsHelp": "تقارير المحصول المرسلة من المعصرة بعد العصر.",
+  "noReports": "لا توجد تقارير محصول بعد.",
+  "reportMill": "المعصرة",
+  "reportLitres": "اللترات",
+  "reportPayment": "الدفع",
+  "reportSent": "أُرسل",
+  "viewReport": "عرض",
+  "viewUnreadReport": "جديد",
+  "downloadReportPdf": "PDF",
+  "downloadUnreadReportPdf": "PDF · جديد",
+  "pdfDownloaded": "تم تنزيل تقرير PDF.",
+  "pdfReady": "التقرير جاهز — احفظه كملف PDF من نافذة الطباعة.",
+  "pdfPopupBlocked": "اسمح بالنوافذ المنبثقة لعرض تقرير PDF.",
+  "reportDetailTitle": "تقرير — الحجز رقم {{id}}",
+  "oliveTypeValue": "الصنف: {{name}}",
+  "actualQuantityKg": "الكمية الفعلية: {{amount}} كغ",
+  "actualLitresValue": "الزيت الفعلي: {{amount}} ل",
+  "finalPaymentValue": "الدفع النهائي: {{amount}} د.ت",
+  "acidityValue": "الحموضة: {{amount}} %",
+  "reportSentAt": "أُرسل في {{date}}",
+  "pdf": {
+    "footer": "وثيقة صادرة عن {{brand}} — متابعة المحصول."
+  }
 }

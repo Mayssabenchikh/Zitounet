@@ -20,6 +20,7 @@
   "address": "العنوان",
   "governorate": "الولاية",
   "phone": "رقم الهاتف",
+  "triturationTariff": "تعريفة العصر (د.ت/كغ)",
   "status": "الحالة",
   "millWorkspace": "فضاء المعصرة",
   "millSections": "أقسام المعصرة",
@@ -139,14 +140,44 @@
   "emptyFilteredBookings": "لا توجد حجوزات تطابق عوامل التصفية.",
   "allMills": "كل معاصري",
   "actualQuantity": "الكمية الفعلية (كغ)",
+  "actualLitres": "لترات الزيت الفعلية",
+  "finalPayment": "الدفع النهائي (د.ت)",
+  "acidity": "الحموضة (%)",
+  "reportComment": "ملاحظة للفلّاح",
+  "harvestReportHelp": "أدخل القيم المقاسة بعد العصر. يتلقى الفلّاح إشعارًا.",
+  "oliveTypeValue": "الصنف: {{name}}",
+  "estimatedLitres": "الزيت التقديري: {{amount}} ل",
+  "estimatedPayment": "الدفع التقديري: {{amount}} د.ت",
+  "reportAlreadySent": "تم إرسال تقرير المحصول مسبقًا.",
   "observation": "ملاحظة",
   "newStart": "البداية الجديدة — بتوقيت تونس",
   "rescheduleHelp": "سيُعاد وضع الطلب على خط العصر نفسه، بعد التحقق مجددًا من التوفر وتحديد مهلة تأكيد جديدة.",
   "serverCheck": "يتحقق الخادم من الحالة والصلاحيات وقواعد العمل قبل تسجيل العملية.",
   "findAlternative": "البحث عن معصرة أخرى",
   "manageBooking": "إدارة",
-  "manageBookingHelp": "اقتراح المعصرة والمعصرة البديلة القريبة والإجراءات.",
+  "manageBookingHelp": "القرارات والأسباب ومتابعة هذا الحجز.",
   "actionsSection": "الإجراءات",
+  "decisionActions": "القرار",
+  "adjustActions": "التعديلات",
+  "confirmActionEyebrow": "تأكيد",
+  "confirmActions": {
+    "confirmer": {
+      "title": "تأكيد هذا الحجز؟",
+      "body": "سيصبح الحجز رقم {{id}} لدى {{mill}} مؤكدًا."
+    },
+    "annuler": {
+      "title": "إلغاء هذا الحجز؟",
+      "body": "سيتم إلغاء الحجز رقم {{id}}. سيتم إعلام المزارع."
+    },
+    "demarrer": {
+      "title": "بدء العصر؟",
+      "body": "سيصبح الحجز رقم {{id}} قيد التنفيذ وسيُسجَّل وقت البداية الفعلي."
+    },
+    "valider-proposition": {
+      "title": "الموافقة على الاقتراح؟",
+      "body": "سيُطبَّق الموعد الجديد على الحجز رقم {{id}} وسيُبلَّغ المزارع."
+    }
+  },
   "proposalPendingTitle": "اقتراح إعادة الجدولة جاهز",
   "history": "عرض السجل",
   "historyShort": "السجل",
@@ -287,8 +318,23 @@
     "absent": "تسجيل الغياب",
     "valider-proposition": "المصادقة على الاقتراح",
     "demarrer": "بدء العصر",
-    "terminer": "إنهاء العصر"
+    "terminer": "إنهاء العصر",
+    "rapport-recolte": "إرسال تقرير المحصول"
   },
+  "actionDone": {
+    "confirmer": "تم تأكيد الحجز.",
+    "refuser": "تم رفض الحجز.",
+    "annuler": "تم إلغاء الحجز.",
+    "a-replanifier": "تم طلب إعادة الجدولة.",
+    "replanifier": "تمت إعادة جدولة الحجز.",
+    "retard": "تم تسجيل التأخر.",
+    "absent": "تم تسجيل الغياب.",
+    "valider-proposition": "تمت المصادقة على الاقتراح.",
+    "demarrer": "بدأ العصر.",
+    "terminer": "انتهى العصر.",
+    "rapport-recolte": "تم إرسال تقرير المحصول."
+  },
+  "actionWorking": "جارٍ المعالجة…",
   "proposalPending": "اقتراح إعادة الجدولة جاهز: {{mill}} — {{start}} → {{end}}",
   "proposalValidateHelp": "المصادقة تطبّق الموعد الجديد وتُعلم الفلّاح.",
   "incidentActions": {

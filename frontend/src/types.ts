@@ -4,6 +4,26 @@ export interface Mill {
   id: number; nom: string; adresse: string; gouvernorat: string; telephone: string
   statut: 'active'; longitude: number | null; latitude: number | null
   distance_km: number | null; capacite_totale_kg_h: number; nombre_lignes_actives: number
+  tarif_trituration_tnd_kg?: string
+}
+export interface OliveType {
+  id: number; code: string; nom: string; nom_fr: string; nom_ar: string; nom_en: string
+  rendement_huile_pct: string
+}
+export interface HarvestEstimate {
+  huilerie_id: number; type_olive_id: number; type_olive_code: string; type_olive_nom: string
+  quantite_kg: string; rendement_huile_pct: string; litres_estimes: string
+  tarif_tnd_kg: string; paiement_estime_tnd: string; indicatif: boolean
+}
+export interface HarvestReport {
+  id: number; reservation_id: number; huilerie_nom: string; type_olive_nom: string | null
+  quantite_estimee_kg: string; quantite_reelle_kg: string
+  litres_estimes: string | null; litres_reels: string
+  paiement_estime_tnd: string | null; paiement_final_tnd: string
+  acidite_pct: string | null; commentaire: string
+  conseil_ia?: string
+  envoye_le: string; lu_le: string | null
+  debut_prevu: string; fin_prevue: string
 }
 export interface MillPage { count: number; next: string | null; previous: string | null; results: Mill[] }
 export interface AvailabilityLine {
@@ -31,6 +51,15 @@ export interface UserProfile {
   can_access_admin?: boolean
 }
 export interface Session { user: UserProfile | null; csrfToken: string }
+export interface LoginOTPChallenge {
+  otpRequired: true
+  challenge: string
+  emailHint: string
+  expiresIn: number
+  delivery: 'console' | 'email'
+  message: string
+  csrfToken: string
+}
 export interface ReplanProposal {
   notification_id?: number; huilerie_id?: number; huilerie_nom?: string; ligne_id?: number
   quantite_kg?: string; debut_prevu?: string; fin_prevue?: string; duree_minutes?: number; source?: string
@@ -39,15 +68,20 @@ export interface Booking {
   id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string
   huilerie_longitude?: number | null; huilerie_latitude?: number | null
   ligne_id: number; ligne_nom: string
-  quantite_estimee_kg: string; debut_prevu: string; fin_prevue: string; statut: string; statut_libelle: string
+  quantite_estimee_kg: string
+  type_olive_id?: number | null; type_olive_nom?: string | null
+  rendement_huile_pct_applique?: string | null; litres_estimes?: string | null
+  tarif_tnd_kg_applique?: string | null; paiement_estime_tnd?: string | null
+  debut_prevu: string; fin_prevue: string; statut: string; statut_libelle: string
   expire_le: string | null; motif_decision: string
   actions_autorisees?: BookingAction[]
   proposition_replanification?: ReplanProposal | null
+  has_rapport?: boolean
 }
 export interface BookingPage { count: number; next: string | null; previous: string | null; results: Booking[] }
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[] }
 export type BookingAction = 'confirmer' | 'refuser' | 'annuler' | 'a-replanifier' | 'replanifier'
-  | 'demarrer' | 'terminer' | 'retard' | 'absent' | 'valider-proposition'
+  | 'demarrer' | 'terminer' | 'retard' | 'absent' | 'valider-proposition' | 'rapport-recolte'
 export interface WaitlistEntry {
   id: number; agriculteur_id: number; huilerie_id: number; huilerie_nom: string; ligne_id: number; ligne_nom: string
   quantite_estimee_kg: string; jour: string; debut_souhaite: string; statut: string; statut_libelle: string
@@ -57,6 +91,7 @@ export interface ManagedMill {
   id: number; proprietaire_id: number; nom: string; adresse: string; gouvernorat: string; telephone: string
   statut: 'brouillon' | 'active' | 'suspendue' | 'archivee'; archivee_le: string | null
   longitude: number | null; latitude: number | null; photo_url?: string | null
+  tarif_trituration_tnd_kg?: string
   permissions: { gerer: boolean; operer: boolean; signaler_panne: boolean; gerer_membres: boolean }
 }
 export interface Line { id: number; huilerie_id: number; nom: string; capacite_kg_h: number; tampon_minutes: number; active: boolean }

@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { signIn, signUp } from '../../api'
+import { isLoginOtpChallenge, resendLoginOtp, signIn, signUp, verifyLoginOtp } from '../../api'
 import { useAuth } from '../../Auth'
 import AuthLayout from '../../layouts/AuthLayout'
 import { safeReturn } from '../../features/auth/access'
 import { Icon, type IconName } from '../../Visuals'
+import type { LoginOTPChallenge } from '../../types'
 
 function AuthField({
   id, label, icon, children, hint,
@@ -33,6 +34,9 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   const [error, setError] = useState('')
   const [registrationSent, setRegistrationSent] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmation, setShowConfirmation] = useState(false)
+  const [otp, setOtp] = useState<LoginOTPChallenge | null>(null)
+  const [otpCode, setOtpCode] = useState('')
   const [values, setValues] = useState({
     username: '', email: '', first_name: '', last_name: '', phone_number: '',
     password: '', confirmation: '', role: 'agriculteur',
@@ -53,18 +57,45 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         setRegistrationSent(true)
         return
       }
-      const session = await signIn(values.username, values.password)
-      if (!session.user) throw new Error(t('sessionError'))
-      await acceptSession(session)
-      navigate(safeReturn(params.get('next'), session.user), { replace: true })
+      if (otp) {
+        const session = await verifyLoginOtp(otp.challenge, otpCode)
+        if (!session.user) throw new Error(t('sessionError'))
+        await acceptSession(session)
+        navigate(safeReturn(params.get('next'), session.user), { replace: true })
+        return
+      }
+      const payload = await signIn(values.username, values.password)
+      if (isLoginOtpChallenge(payload)) {
+        setOtp(payload)
+        setOtpCode('')
+        setValues(previous => ({ ...previous, password: '' }))
+        return
+      }
+      if (!payload.user) throw new Error(t('sessionError'))
+      await acceptSession(payload)
+      navigate(safeReturn(params.get('next'), payload.user), { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('common:networkError'))
-      setValues(previous => ({ ...previous, password: '', confirmation: '' }))
+      if (!otp) setValues(previous => ({ ...previous, password: '', confirmation: '' }))
+      else setOtpCode('')
+    } finally { setBusy(false) }
+  }
+
+  async function resendOtp() {
+    if (!otp || busy) return
+    setBusy(true); setError('')
+    try {
+      const next = await resendLoginOtp(otp.challenge)
+      setOtp(next)
+      setOtpCode('')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('common:networkError'))
     } finally { setBusy(false) }
   }
 
   const alternate = `${register ? '/connexion' : '/inscription'}${params.get('next') ? `?${new URLSearchParams({ next: params.get('next')! })}` : ''}`
-  const toggleLabel = t(showPassword ? 'portal:hidePassword' : 'portal:showPassword')
+  const passwordToggleLabel = t(showPassword ? 'portal:hidePassword' : 'portal:showPassword')
+  const confirmationToggleLabel = t(showConfirmation ? 'portal:hidePassword' : 'portal:showPassword')
 
   if (registrationSent) return (
     <AuthLayout register title={t('activationTitle')} intro={t('activationSent')}>
@@ -74,6 +105,34 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         <Link to="/connexion" className="auth-alternate-link">
           <Icon name="lock" /><span>{t('login')}</span>
         </Link>
+      </p>
+    </AuthLayout>
+  )
+
+  if (otp) return (
+    <AuthLayout title={t('otpTitle')} intro={t('otpIntro', { email: otp.emailHint })}>
+      <form className="auth-form" onSubmit={submit} aria-label={t('otpTitle')}>
+        <fieldset disabled={busy}>
+          <AuthField id="auth-otp" label={t('otpCode')} icon="mail" hint={t('otpHelp')}>
+            <input id="auth-otp" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
+              autoComplete="one-time-code" dir="ltr" value={otpCode}
+              onChange={event => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+          </AuthField>
+          <p role="alert" className={error ? 'error' : undefined}>{error}</p>
+          <button className="primary-button auth-submit-button" type="submit">
+            {!busy && <Icon name="lock" />}
+            <span>{t(busy ? 'common:loading' : 'otpVerify')}</span>
+          </button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => void resendOtp()}>
+            {t('otpResend')}
+          </button>
+        </fieldset>
+      </form>
+      <p className="auth-alternate">
+        <button type="button" className="auth-back-login" disabled={busy}
+          onClick={() => { setOtp(null); setOtpCode(''); setError('') }}>
+          <Icon name="back" /><span>{t('otpBack')}</span>
+        </button>
       </p>
     </AuthLayout>
   )
@@ -138,18 +197,18 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
                   <input id="auth-password" required type={showPassword ? 'text' : 'password'} maxLength={128}
                     autoComplete="new-password" dir="ltr" aria-describedby="auth-password-hint"
                     value={values.password} onChange={event => update('password', event.target.value)} />
-                  <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={toggleLabel}
+                  <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={passwordToggleLabel}
                     onClick={() => setShowPassword(value => !value)}>
                     <Icon name={showPassword ? 'eyeOff' : 'eye'} />
                   </button>
                 </AuthField>
                 <AuthField id="auth-confirmation" label={t('portal:confirmPassword')} icon="lock">
-                  <input id="auth-confirmation" required type={showPassword ? 'text' : 'password'} maxLength={128}
+                  <input id="auth-confirmation" required type={showConfirmation ? 'text' : 'password'} maxLength={128}
                     autoComplete="new-password" dir="ltr" value={values.confirmation}
                     onChange={event => update('confirmation', event.target.value)} />
-                  <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={toggleLabel}
-                    onClick={() => setShowPassword(value => !value)}>
-                    <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+                  <button type="button" className="auth-toggle" aria-pressed={showConfirmation} aria-label={confirmationToggleLabel}
+                    onClick={() => setShowConfirmation(value => !value)}>
+                    <Icon name={showConfirmation ? 'eyeOff' : 'eye'} />
                   </button>
                 </AuthField>
               </div>
@@ -165,7 +224,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
                 <input id="auth-password" required type={showPassword ? 'text' : 'password'} maxLength={128}
                   autoComplete="current-password" dir="ltr"
                   value={values.password} onChange={event => update('password', event.target.value)} />
-                <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={toggleLabel}
+                <button type="button" className="auth-toggle" aria-pressed={showPassword} aria-label={passwordToggleLabel}
                   onClick={() => setShowPassword(value => !value)}>
                   <Icon name={showPassword ? 'eyeOff' : 'eye'} />
                 </button>

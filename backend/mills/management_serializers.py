@@ -29,14 +29,15 @@ class ManagedMillSerializer(HuilerieCarteSerializer):
     class Meta:
         model = Huilerie
         fields = ["id", "proprietaire_id", "nom", "adresse", "gouvernorat", "telephone", "statut",
-                  "archivee_le", "longitude", "latitude", "created_at", "permissions", "photo_url"]
+                  "archivee_le", "longitude", "latitude", "created_at", "permissions", "photo_url",
+                  "tarif_trituration_tnd_kg"]
         read_only_fields = fields
 
 
 class MillInputSerializer(StrictInputMixin, serializers.ModelSerializer):
     class Meta:
         model = Huilerie
-        fields = ["nom", "adresse", "gouvernorat", "telephone"]
+        fields = ["nom", "adresse", "gouvernorat", "telephone", "tarif_trituration_tnd_kg"]
 
 
 class MillPatchSerializer(MillInputSerializer):
@@ -47,10 +48,7 @@ class MillPatchSerializer(MillInputSerializer):
 
 
 class MillCreateSerializer(MillInputSerializer):
-    proprietaire_id = StrictIntegerField(required=False, min_value=1, max_value=9223372036854775807)
-
-    class Meta(MillInputSerializer.Meta):
-        fields = [*MillInputSerializer.Meta.fields, "proprietaire_id"]
+    pass
 
 
 class MillPhotoInputSerializer(InputSerializer):

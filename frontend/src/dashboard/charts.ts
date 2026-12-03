@@ -24,16 +24,19 @@ ChartJS.register(
 )
 
 export const BI_PALETTE = {
-  olive: '#4f6b3a',
-  oliveSoft: '#6f8a45',
-  ochre: '#dda15e',
-  clay: '#bc6c25',
-  claySoft: '#d4894a',
-  sky: '#3d6b7a',
-  skySoft: '#5a8a9a',
-  cream: '#faf6ee',
-  muted: '#6b6558',
-  ink: '#2a2e24',
+  olive: '#75834A',
+  oliveSoft: '#A8B18A',
+  oliveDeep: '#515E32',
+  oliveDark: '#3F4A24',
+  ochre: '#B69A52',
+  clay: '#8F7840',
+  claySoft: '#C4B07A',
+  sky: '#6B7D6A',
+  skySoft: '#8FA08E',
+  cream: '#EEF1E7',
+  muted: '#777D6B',
+  ink: '#25291F',
+  gold: '#B69A52',
 } as const
 
 const STATUS_COLORS: Record<string, string> = {
@@ -41,7 +44,7 @@ const STATUS_COLORS: Record<string, string> = {
   confirmee: BI_PALETTE.olive,
   refusee: BI_PALETTE.clay,
   annulee: BI_PALETTE.muted,
-  expiree: '#8a7a6a',
+  expiree: '#9A9F8E',
   a_replanifier: BI_PALETTE.sky,
   en_retard: BI_PALETTE.claySoft,
   brouillon: BI_PALETTE.cream,
@@ -51,7 +54,7 @@ const STATUS_COLORS: Record<string, string> = {
 const CHART_COLORS = [
   BI_PALETTE.olive,
   BI_PALETTE.ochre,
-  BI_PALETTE.clay,
+  BI_PALETTE.oliveDeep,
   BI_PALETTE.sky,
   BI_PALETTE.oliveSoft,
   BI_PALETTE.claySoft,
@@ -67,7 +70,7 @@ const legendLabels = {
 }
 
 const tooltipStyle = {
-  backgroundColor: '#283618',
+  backgroundColor: '#3F4A24',
   titleFont: { size: 12 },
   bodyFont: { size: 12 },
   padding: 10,
@@ -106,7 +109,7 @@ export const barChartOptions: ChartOptions<'bar'> = {
     },
     y: {
       beginAtZero: true,
-      grid: { color: '#e4ddd088' },
+      grid: { color: '#E8EADF88' },
       ticks: { color: BI_PALETTE.muted, font: { size: 11 }, precision: 0 },
     },
   },

@@ -182,21 +182,26 @@ def _impact(mill, actor, reason, *, line_ids=None, period=None, openings=False,
     return impacted
 
 
-def creer_huilerie(*, auteur, nom, adresse, gouvernorat, telephone="", proprietaire_id=None):
+def creer_huilerie(*, auteur, nom, adresse, gouvernorat, telephone="",
+                   tarif_trituration_tnd_kg=None):
+    from .harvest import _money
+
     actor = active_user(auteur)
-    _require(is_admin(actor) or actor.role == "proprietaire")
-    if proprietaire_id is not None and identifier(proprietaire_id) != actor.pk:
-        _require(is_admin(actor))
-    owner = _owner(proprietaire_id if proprietaire_id is not None else actor.pk)
-    return Huilerie.objects.create(
-        proprietaire=owner, nom=_text(nom, 150), adresse=_text(adresse),
-        gouvernorat=_text(gouvernorat, 100), telephone=_text(telephone, 20, required=False),
-    )
+    _require(actor.role == "proprietaire")
+    payload = {
+        "proprietaire": actor, "nom": _text(nom, 150), "adresse": _text(adresse),
+        "gouvernorat": _text(gouvernorat, 100), "telephone": _text(telephone, 20, required=False),
+    }
+    if tarif_trituration_tnd_kg is not None:
+        payload["tarif_trituration_tnd_kg"] = _money(tarif_trituration_tnd_kg)
+    return Huilerie.objects.create(**payload)
 
 
 def modifier_huilerie(*, auteur, huilerie_id, **changes):
+    from .harvest import _money
+
     actor = active_user(auteur)
-    _fields(changes, {"nom", "adresse", "gouvernorat", "telephone", "statut"})
+    _fields(changes, {"nom", "adresse", "gouvernorat", "telephone", "statut", "tarif_trituration_tnd_kg"})
     with transaction.atomic():
         mill = lock_mill(huilerie_id)
         _require(can_manage_mill(actor, mill))
@@ -209,6 +214,8 @@ def modifier_huilerie(*, auteur, huilerie_id, **changes):
                     error("invalid_status", _("Statut invalide."))
                 if value == Huilerie.Statut.ARCHIVEE:
                     error("use_archive_action", _("Utilisez l’action d’archivage pour conserver l’historique."))
+            elif name == "tarif_trituration_tnd_kg":
+                value = _money(value)
             else:
                 value = _text(value, {"nom": 150, "adresse": 255, "gouvernorat": 100,
                                      "telephone": 20}[name], required=name != "telephone")

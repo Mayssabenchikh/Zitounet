@@ -16,27 +16,40 @@ function MapResize() {
   const map = useMap()
   useEffect(() => {
     const container = map.getContainer()
-    const shell = container.closest('.mill-desk-map') ?? container.parentElement
+    const panel = container.closest('.map-panel, .map-panel-bare')
+    const shell = container.closest('.mill-desk-map') ?? panel ?? container.parentElement
     const bento = container.closest('.mill-desk-bento')
+    const desk = container.closest('main.public-mill-desk')
     let frame = 0
+    let timer = 0
     const refresh = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         map.invalidateSize({ animate: false })
       })
     }
-    refresh()
+    const refreshSoon = () => {
+      refresh()
+      window.clearTimeout(timer)
+      timer = window.setTimeout(refresh, 120)
+    }
+    refreshSoon()
     const observer = typeof ResizeObserver === 'undefined'
       ? null
-      : new ResizeObserver(() => refresh())
+      : new ResizeObserver(() => refreshSoon())
     if (shell) observer?.observe(shell)
     else observer?.observe(container)
+    if (panel && panel !== shell) observer?.observe(panel)
     if (bento && bento !== shell) observer?.observe(bento)
-    window.addEventListener('resize', refresh)
+    if (desk && desk !== bento && desk !== shell) observer?.observe(desk)
+    window.addEventListener('resize', refreshSoon)
+    window.addEventListener('orientationchange', refreshSoon)
     return () => {
       cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
       observer?.disconnect()
-      window.removeEventListener('resize', refresh)
+      window.removeEventListener('resize', refreshSoon)
+      window.removeEventListener('orientationchange', refreshSoon)
     }
   }, [map])
   return null
@@ -108,7 +121,7 @@ export default function MillMap({ mills, origin, selected, fitResults = false, c
       <MapResize />
       <MapInteraction origin={origin} selected={selected} mills={mills} fitResults={fitResults} onPoint={onPoint} />
       {origin && <CircleMarker center={[origin.latitude, origin.longitude]} radius={9} bubblingMouseEvents={false}
-        pathOptions={{ color: '#fff', fillColor: '#BC6C25', fillOpacity: 1, weight: 3 }}>
+        pathOptions={{ color: '#fff', fillColor: '#3F4A24', fillOpacity: 1, weight: 3 }}>
         <Popup closeButton={false}><PopupContent><span dir={rtl ? 'rtl' : 'ltr'}>{t('searchPoint')}</span></PopupContent></Popup>
       </CircleMarker>}
       {mills.filter(mill => mill.latitude != null && mill.longitude != null).map(mill =>
@@ -117,7 +130,7 @@ export default function MillMap({ mills, origin, selected, fitResults = false, c
           radius={selected?.id === mill.id ? 14 : 10}
           pathOptions={{
             color: selected?.id === mill.id ? '#FEFAE0' : '#fff',
-            fillColor: selected?.id === mill.id ? '#BC6C25' : '#606C38',
+            fillColor: selected?.id === mill.id ? '#283618' : '#3F4A24',
             fillOpacity: 1,
             weight: selected?.id === mill.id ? 4 : 3,
           }}

@@ -182,7 +182,11 @@ def _integrity_guard():
         raise
 
 
-def creer_reservation(*, agriculteur, ligne_id, quantite_kg, debut_prevu, origine_donnees="non_verifiee"):
+def creer_reservation(*, agriculteur, ligne_id, quantite_kg, debut_prevu, origine_donnees="non_verifiee",
+                      type_olive_id=None):
+    from mills.harvest import snapshot_estimation
+    from mills.models import TypeOlive
+
     actor = _actor(agriculteur)
     if actor.role != "agriculteur":
         _error("farmer_required", _("Seul un agriculteur peut réserver."))
@@ -191,16 +195,29 @@ def creer_reservation(*, agriculteur, ligne_id, quantite_kg, debut_prevu, origin
         _error("invalid_origin", _("Origine des données invalide."))
     ligne_id = _identifier(ligne_id)
     _future_date(debut_prevu)
+    variety = None
+    if type_olive_id is not None:
+        variety = TypeOlive.objects.filter(pk=_identifier(type_olive_id), actif=True).first()
+        if variety is None:
+            _error("olive_type_required", _("Type d’olive invalide ou inactif."))
     with _integrity_guard(), transaction.atomic():
         line = _locked_lines([ligne_id])[ligne_id]
         if line.huilerie.origine_donnees == "fictive":
             origine_donnees = "fictive"
         end = _availability(line, quantity, debut_prevu)
+        harvest = snapshot_estimation(mill=line.huilerie, type_olive=variety, quantite_kg=quantity) if variety else {}
         booking = Reservation.objects.create(
             agriculteur=actor, ligne=line, quantite_estimee_kg=quantity,
             debut_prevu=debut_prevu, fin_prevue=end,
             expire_le=min(timezone.now() + _hold_duration(), debut_prevu),
             origine_donnees=origine_donnees, estimation_duree=contexte_estimation(line, quantity, debut_prevu, end),
+            **({
+                "type_olive": harvest["type_olive"],
+                "rendement_huile_pct_applique": harvest["rendement_huile_pct_applique"],
+                "litres_estimes": harvest["litres_estimes"],
+                "tarif_tnd_kg_applique": harvest["tarif_tnd_kg_applique"],
+                "paiement_estime_tnd": harvest["paiement_estime_tnd"],
+            } if harvest else {}),
         )
         _history(booking, actor, reason=_("Création de la réservation"))
         notifier_creation(booking)

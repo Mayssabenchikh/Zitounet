@@ -54,6 +54,26 @@ class Reservation(models.Model):
         decimal_places=2
     )
 
+    type_olive = models.ForeignKey(
+        "mills.TypeOlive",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reservations",
+    )
+    rendement_huile_pct_applique = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    litres_estimes = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True,
+    )
+    tarif_tnd_kg_applique = models.DecimalField(
+        max_digits=8, decimal_places=3, null=True, blank=True,
+    )
+    paiement_estime_tnd = models.DecimalField(
+        max_digits=12, decimal_places=3, null=True, blank=True,
+    )
+
     debut_prevu = models.DateTimeField()
     fin_prevue = models.DateTimeField()
 
@@ -290,6 +310,52 @@ class OperationTrituration(models.Model):
         return f"Trituration réservation #{self.reservation_id}"
 
 
+class RapportRecolte(models.Model):
+    """Rapport post-trituration saisi par l’agent et envoyé à l’agriculteur."""
+
+    reservation = models.OneToOneField(
+        Reservation, on_delete=models.PROTECT, related_name="rapport_recolte",
+    )
+    operation = models.OneToOneField(
+        OperationTrituration, on_delete=models.PROTECT, related_name="rapport_recolte",
+    )
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="rapports_recolte_emis",
+    )
+    quantite_reelle_kg = models.DecimalField(max_digits=10, decimal_places=2)
+    litres_reels = models.DecimalField(max_digits=10, decimal_places=2)
+    paiement_final_tnd = models.DecimalField(max_digits=12, decimal_places=3)
+    acidite_pct = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    commentaire = models.TextField(blank=True)
+    conseil_ia = models.TextField(
+        blank=True,
+        help_text=_("Conseil IA sur la qualité de l’huile pour l’agriculteur."),
+    )
+    envoye_le = models.DateTimeField(auto_now_add=True)
+    lu_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-envoye_le", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantite_reelle_kg__gt=0),
+                name="rapport_quantite_positive",
+            ),
+            models.CheckConstraint(
+                condition=Q(litres_reels__gt=0),
+                name="rapport_litres_positifs",
+            ),
+            models.CheckConstraint(
+                condition=Q(paiement_final_tnd__gte=0),
+                name="rapport_paiement_non_negatif",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Rapport récolte #{self.pk} — réservation {self.reservation_id}"
+
+
 class NotificationReservation(models.Model):
     """Événement interne ; le message est traduit lors de sa lecture."""
 
@@ -306,6 +372,7 @@ class NotificationReservation(models.Model):
         LISTE_ATTENTE = "liste_attente", _("Créneau libéré depuis la liste d'attente")
         EN_RETARD = "en_retard", _("Agriculteur en retard")
         ABSENT = "absent", _("Agriculteur absent")
+        RAPPORT = "rapport", _("Rapport de récolte disponible")
 
     cle_evenement = models.CharField(max_length=100, null=True, blank=True)
     proposition = models.JSONField(default=dict, blank=True)
@@ -354,5 +421,6 @@ class NotificationReservation(models.Model):
             ),
             self.Code.EN_RETARD: _("L'agriculteur est en retard pour la réservation #%(id)s."),
             self.Code.ABSENT: _("L'agriculteur est absent pour la réservation #%(id)s ; le créneau est libéré."),
+            self.Code.RAPPORT: _("Le rapport de récolte de la réservation #%(id)s est disponible."),
         }
         return templates[self.code] % {"id": self.reservation_id}

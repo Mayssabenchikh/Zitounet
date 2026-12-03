@@ -1,9 +1,14 @@
 {{ subject }}
 
-Votre réservation n°{{ booking_id }} auprès de {{ mill_name }} ({{ line_name }}) est concernée.
-Créneau : {{ start }} (heure de Tunisie).
-{% if motif %}Information : {{ motif }}{% endif %}
+{{ intro }}
 
-Connectez-vous à ZitouNet pour consulter le détail et les prochaines actions disponibles.
+{{ mill_name }} — {{ line_name }}
+{% if language == "en" %}Booking{% elif language == "ar" %}الحجز{% else %}Réservation{% endif %} n°{{ booking_id }}
+{% if language == "en" %}Slot{% elif language == "ar" %}الموعد{% else %}Créneau{% endif %} : {{ start }} → {{ end }}
+{% if motif %}
+{{ motif }}
+{% endif %}
+{{ cta }} : {{ booking_url }}
 
-ZitouNet — La récolte, en confiance.
+{{ footer }}
+ZitouNet

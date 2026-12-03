@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AccountNavigation, AuthProvider, useAuth } from './Auth'
+import { ToastProvider } from './Toast'
 import HomePage from './HomePage'
 import './premium.css'
 import './farmer.css'
@@ -28,12 +29,13 @@ const BookingDetailsPage = lazy(() => import('./BookingsWorkspace').then(module 
 const BookingsWorkspacePage = lazy(() => import('./BookingsWorkspace').then(module => ({ default: module.BookingsWorkspacePage })))
 const OperationsPage = lazy(() => import('./BookingsWorkspace').then(module => ({ default: module.OperationsPage })))
 const PlanningPage = lazy(() => import('./BookingsWorkspace').then(module => ({ default: module.PlanningPage })))
+const HarvestReportsPage = lazy(() => import('./HarvestReports').then(module => ({ default: module.HarvestReportsPage })))
 const AuthPage = lazy(() => import('./pages/auth/AuthPage'))
 const PasswordResetPage = lazy(() => import('./pages/auth/PasswordResetPage'))
 const AccountActivationPage = lazy(() => import('./pages/auth/AccountActivationPage'))
 
 export default function App() {
-  return <AuthProvider><AppContent /></AuthProvider>
+  return <AuthProvider><ToastProvider><AppContent /></ToastProvider></AuthProvider>
 }
 
 function AppContent() {
@@ -59,7 +61,7 @@ function AppContent() {
   const authPage = ['/connexion', '/inscription', '/activation-compte', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'].includes(location.pathname)
   const farmer = !!user && isFarmer(user)
   const staff = !!user && !farmer
-  const staffShell = staff && /^\/(app(?:\/|$)|tableau-de-bord|reservations|gestion|agents|utilisateurs|profil|planning|operations|administration|statistiques|huileries)/.test(location.pathname)
+  const staffShell = staff && /^\/(app(?:\/|$)|tableau-de-bord|reservations|gestion|agents|utilisateurs|profil|planning|operations|administration|statistiques|huileries|rapports)/.test(location.pathname)
   const showMarketingHeader = !authPage && !pending && !user
   return <>
     <a className="skip-link" href="#main-content">{t('landing:skip')}</a>
@@ -104,6 +106,7 @@ function AppContent() {
             : role === 'admin' ? <AdministrationPage /> : <DashboardPage />}</RequireAuth>} />)}
         <Route path="/reservations" element={<BookingsWorkspacePage />} />
         <Route path="/reservations/:id" element={<BookingDetailsPage />} />
+        <Route path="/rapports" element={<HarvestReportsPage />} />
         <Route path="/gestion" element={<MillsWorkspacePage />} />
         <Route path="/gestion/:id" element={<MillDetailPage />} />
         <Route path="/agents" element={<AgentsWorkspacePage />} />

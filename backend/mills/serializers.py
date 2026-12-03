@@ -9,7 +9,7 @@ from rest_framework import serializers
 from core.serializers import StrictInputMixin
 
 from .coordinates import valider_coordonnees, valider_rayon
-from .models import Huilerie
+from .models import Huilerie, TypeOlive
 
 
 class FiniteFloatField(serializers.FloatField):
@@ -91,6 +91,28 @@ class CalendarRequestSerializer(StrictInputMixin, AvailabilityRequestSerializer)
     limite = StrictIntegerField(default=12, min_value=1, max_value=20)
 
 
+class TypeOliveSerializer(serializers.ModelSerializer):
+    nom = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TypeOlive
+        fields = ["id", "code", "nom", "nom_fr", "nom_ar", "nom_en", "rendement_huile_pct"]
+        read_only_fields = fields
+
+    def get_nom(self, instance):
+        request = self.context.get("request")
+        language = "fr"
+        if request is not None:
+            user = getattr(request, "user", None)
+            language = getattr(user, "preferred_language", None) or getattr(request, "LANGUAGE_CODE", None) or "fr"
+        return instance.label(str(language))
+
+
+class HarvestEstimateSerializer(StrictInputMixin, serializers.Serializer):
+    type_olive_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
+    quantite_kg = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+
+
 class HuilerieCarteSerializer(serializers.ModelSerializer):
     longitude = serializers.SerializerMethodField()
     latitude = serializers.SerializerMethodField()
@@ -102,7 +124,8 @@ class HuilerieCarteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Huilerie
         fields = ["id", "nom", "adresse", "gouvernorat", "telephone", "statut", "longitude",
-                  "latitude", "distance_km", "capacite_totale_kg_h", "nombre_lignes_actives", "photo_url"]
+                  "latitude", "distance_km", "capacite_totale_kg_h", "nombre_lignes_actives", "photo_url",
+                  "tarif_trituration_tnd_kg"]
         read_only_fields = fields
 
     def get_longitude(self, instance):

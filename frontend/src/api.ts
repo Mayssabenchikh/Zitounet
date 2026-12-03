@@ -1,5 +1,8 @@
 import i18n from './i18n'
-import type { Availability, Booking, BookingPage, Mill, MillPage, Recommendations, SearchFilters, SearchPoint, Session, UserProfile } from './types'
+import type {
+  Availability, Booking, BookingPage, HarvestEstimate, HarvestReport, LoginOTPChallenge, Mill,
+  MillPage, OliveType, Page, Recommendations, SearchFilters, SearchPoint, Session, UserProfile,
+} from './types'
 
 function errorMessages(value: unknown): string[] {
   if (value && typeof value === 'object') {
@@ -83,7 +86,16 @@ export async function upload<T>(url: string, form: FormData, method = 'POST') {
 }
 
 export function signIn(username: string, password: string) {
-  return write<Session>('/api/auth/connexion/', { username, password })
+  return write<Session | LoginOTPChallenge>('/api/auth/connexion/', { username, password })
+}
+export function verifyLoginOtp(challenge: string, code: string) {
+  return write<Session>('/api/auth/connexion/otp/', { challenge, code })
+}
+export function resendLoginOtp(challenge: string) {
+  return write<LoginOTPChallenge>('/api/auth/connexion/otp/renvoyer/', { challenge })
+}
+export function isLoginOtpChallenge(payload: Session | LoginOTPChallenge): payload is LoginOTPChallenge {
+  return 'otpRequired' in payload && payload.otpRequired === true
 }
 export function signUp(username: string, email: string, password: string, role: string,
   profile: Partial<Pick<UserProfile, 'first_name' | 'last_name' | 'phone_number'>> = {}) {
@@ -104,8 +116,30 @@ export function signOut() { return write<Session>('/api/auth/deconnexion/', {}) 
 export function updateProfile(data: Partial<Pick<UserProfile, 'email' | 'first_name' | 'last_name' | 'phone_number' | 'preferred_language'>>) {
   return write<UserProfile>('/api/auth/profil/', data, 'PATCH')
 }
-export function createBooking(line: number, quantity: string, start: string) {
-  return write<Booking>('/api/reservations/', { ligne_id: line, quantite_kg: quantity, debut_prevu: start })
+export function createBooking(line: number, quantity: string, start: string, typeOliveId: number) {
+  return write<Booking>('/api/reservations/', {
+    ligne_id: line, quantite_kg: quantity, debut_prevu: start, type_olive_id: typeOliveId,
+  })
+}
+export function getOliveTypes(signal?: AbortSignal) {
+  return request<OliveType[]>('/api/huileries/types-olive/', undefined, signal)
+}
+export function estimateHarvest(millId: number, typeOliveId: number, quantity: string, signal?: AbortSignal) {
+  return request<HarvestEstimate>(`/api/huileries/${millId}/estimation-recolte/`, {
+    type_olive_id: typeOliveId, quantite_kg: quantity,
+  }, signal)
+}
+export function getHarvestReports(page: number, signal?: AbortSignal) {
+  return request<Page<HarvestReport>>(`/api/rapports-recolte/?page=${page}`, undefined, signal)
+}
+export function getHarvestReport(id: number, signal?: AbortSignal) {
+  return request<HarvestReport>(`/api/rapports-recolte/${id}/`, undefined, signal)
+}
+export function createHarvestReport(bookingId: number, body: {
+  quantite_reelle_kg: string; litres_reels: string; paiement_final_tnd: string
+  acidite_pct?: string; commentaire?: string
+}) {
+  return write<HarvestReport>(`/api/reservations/${bookingId}/rapport-recolte/`, body)
 }
 export function getBookings(page: number, signal?: AbortSignal) {
   return request<BookingPage>(`/api/reservations/?page=${page}`, undefined, signal)

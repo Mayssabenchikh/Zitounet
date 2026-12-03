@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils import translation
@@ -11,43 +12,88 @@ from core.validation import error, identifier
 from .models import NotificationReservation
 
 
-EMAIL_SUBJECTS = {
-    "demande": _("Nouvelle demande de réservation"),
-    "confirmation": _("Réservation confirmée"),
-    "refus": _("Réservation refusée"),
-    "annulation": _("Réservation annulée"),
-    "replanifiee": _("Nouvel horaire demandé"),
-    "replanification": _("Replanification nécessaire"),
-    "panne": _("Panne affectant la réservation"),
-    "incident_en_cours": _("Incident pendant la trituration"),
-    "alternative": _("Autre huilerie proposée"),
-    "proposition_replanification": _("Proposition de replanification à valider"),
-    "liste_attente": _("Créneau proposé depuis la liste d'attente"),
-    "en_retard": _("Agriculteur en retard"),
-    "absent": _("Agriculteur absent"),
-    "demarrage": _("La trituration a commencé"),
-    "fin": _("La trituration est terminée"),
+EMAIL_CODES = {
+    "demande", "confirmation", "refus", "annulation", "replanifiee", "replanification",
+    "panne", "incident_en_cours", "alternative", "proposition_replanification",
+    "liste_attente", "en_retard", "absent", "demarrage", "fin", "rapport",
 }
 
 
+def _email_subject(code):
+    return {
+        "demande": _("Nouvelle demande de réservation"),
+        "confirmation": _("Réservation confirmée"),
+        "refus": _("Réservation refusée"),
+        "annulation": _("Réservation annulée"),
+        "replanifiee": _("Nouvel horaire demandé"),
+        "replanification": _("Replanification nécessaire"),
+        "panne": _("Panne affectant la réservation"),
+        "incident_en_cours": _("Incident pendant la trituration"),
+        "alternative": _("Autre huilerie proposée"),
+        "proposition_replanification": _("Proposition de replanification à valider"),
+        "liste_attente": _("Créneau proposé depuis la liste d'attente"),
+        "en_retard": _("Agriculteur en retard"),
+        "absent": _("Agriculteur absent"),
+        "demarrage": _("La trituration a commencé"),
+        "fin": _("La trituration est terminée"),
+        "rapport": _("Rapport de récolte disponible"),
+    }[code]
+
+
+def _email_intro(code):
+    """Texte d’introduction localisé selon le type d’événement."""
+    return {
+        "demande": _("Une nouvelle demande de réservation a été enregistrée."),
+        "confirmation": _("Votre réservation a été confirmée par l’huilerie."),
+        "refus": _("Votre demande de réservation a été refusée."),
+        "annulation": _("La réservation a été annulée."),
+        "replanifiee": _("Un nouvel horaire a été demandé pour cette réservation."),
+        "replanification": _("Une replanification est nécessaire pour cette réservation."),
+        "panne": _("Une panne affecte votre créneau : une replanification est nécessaire."),
+        "incident_en_cours": _("Un incident est survenu pendant la trituration."),
+        "alternative": _("Une autre huilerie compatible vous est proposée."),
+        "proposition_replanification": _("Une proposition de replanification est prête à valider."),
+        "liste_attente": _("Un créneau s’est libéré depuis la liste d’attente."),
+        "en_retard": _("Un retard a été signalé pour cette réservation."),
+        "absent": _("Une absence a été signalée pour cette réservation."),
+        "demarrage": _("La trituration a démarré."),
+        "fin": _("La trituration est terminée."),
+        "rapport": _("Votre rapport de récolte est disponible après trituration."),
+    }.get(code, _("Votre réservation a été mise à jour."))
+
+
 def _email_notification(reservation, recipient_id, code, motif=""):
-    recipient = get_user_model().objects.filter(pk=recipient_id, is_active=True).only("email").first()
-    if recipient is None or not recipient.email or code not in EMAIL_SUBJECTS:
+    recipient = get_user_model().objects.filter(pk=recipient_id, is_active=True).only(
+        "email", "preferred_language",
+    ).first()
+    if recipient is None or not recipient.email or code not in EMAIL_CODES:
         return
+    language = recipient.preferred_language if recipient.preferred_language in {"fr", "ar", "en"} else "fr"
+    booking_url = f"{settings.ZITOUNET_FRONTEND_URL}/reservations"
     context = {
         "booking_id": reservation.pk,
-        "mill_name": reservation.ligne.huilerie.nom, "line_name": reservation.ligne.nom,
-        "start": timezone.localtime(reservation.debut_prevu).strftime("%d/%m/%Y à %H:%M"),
+        "mill_name": reservation.ligne.huilerie.nom,
+        "line_name": reservation.ligne.nom,
+        "start": timezone.localtime(reservation.debut_prevu).strftime("%d/%m/%Y %H:%M"),
+        "end": timezone.localtime(reservation.fin_prevue).strftime("%d/%m/%Y %H:%M"),
         "motif": motif,
+        "booking_url": booking_url,
+        "language": language,
     }
 
     def deliver():
-        with translation.override("fr"):
-            context["subject"] = str(EMAIL_SUBJECTS[code])
+        with translation.override(language):
+            payload = {
+                **context,
+                "subject": str(_email_subject(code)),
+                "intro": str(_email_intro(code)),
+                "cta": str(_("Ouvrir mes réservations")),
+                "footer": str(_("La récolte, en confiance.")),
+            }
             send_email(
-                subject=context["subject"],
-                text_body=render_to_string("bookings/notification_email.txt", context),
-                html_body=render_to_string("bookings/notification_email.html", context),
+                subject=payload["subject"],
+                text_body=render_to_string("bookings/notification_email.txt", payload),
+                html_body=render_to_string("bookings/notification_email.html", payload),
                 recipient=recipient.email,
             )
 

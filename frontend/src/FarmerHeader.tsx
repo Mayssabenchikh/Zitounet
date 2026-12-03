@@ -56,8 +56,9 @@ export default function FarmerHeader() {
       <div className="site-controls" id="farmer-site-controls" data-open={navOpen}>
         <nav className="primary-navigation farmer-primary-nav" aria-label={t('landing:navigation')}>
           <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined}>{t('portal:navGroupOverview')}</Link>
-          <Link to="/huileries" aria-current={location.pathname.startsWith('/huileries') ? 'page' : undefined}>{t('landing:findMill')}</Link>
           <Link to="/reservations" aria-current={location.pathname.startsWith('/reservations') ? 'page' : undefined}>{t('auth:bookings')}</Link>
+          <Link to="/huileries" aria-current={location.pathname.startsWith('/huileries') ? 'page' : undefined}>{t('landing:findMill')}</Link>
+          <Link to="/rapports" aria-current={location.pathname.startsWith('/rapports') ? 'page' : undefined}>{t('myReports')}</Link>
         </nav>
         <div className="farmer-header-actions">
           <NotificationsMenu />

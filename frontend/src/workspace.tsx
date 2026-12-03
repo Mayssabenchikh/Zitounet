@@ -7,6 +7,7 @@ import { StatusPage } from './app/Access'
 import { useAuth } from './Auth'
 import { canManageAgents, isFarmer } from './features/auth/access'
 import { number, tunisInputToISO } from './format'
+import { useToast } from './Toast'
 import type { Page } from './types'
 
 export function usePrivateQuery<T>(key: unknown[], fetcher: (signal: AbortSignal) => Promise<T>, enabled = true) {
@@ -22,17 +23,35 @@ export function usePrivateQuery<T>(key: unknown[], fetcher: (signal: AbortSignal
   return query
 }
 
-export function useWorkspaceMutation<T, V>(save: (values: V) => Promise<T>, onSaved?: (data: T) => void) {
+export type WorkspaceToastOption<T> = boolean | string | ((data: T) => string)
+
+export function useWorkspaceMutation<T, V>(
+  save: (values: V) => Promise<T>,
+  onSaved?: (data: T) => void,
+  options?: { successToast?: WorkspaceToastOption<T>; errorToast?: boolean },
+) {
   const client = useQueryClient()
   const { refresh } = useAuth()
+  const toast = useToast()
+  const { t } = useTranslation(['workspace', 'common'])
+  const successToast = options?.successToast ?? true
+  const errorToast = options?.errorToast ?? true
   return useMutation({ retry: false, mutationFn: save,
     onSuccess: data => {
       onSaved?.(data)
+      const message = typeof successToast === 'function' ? successToast(data)
+        : successToast === true ? t('workspace:saved')
+          : successToast === false ? ''
+            : successToast
+      if (message) toast.success(message)
       for (const key of ['private', 'bookings', 'mills', 'availability', 'recommendations', 'slots']) {
         void client.invalidateQueries({ queryKey: [key] })
       }
     },
     onError: error => {
+      if (errorToast) {
+        toast.error(error instanceof Error && error.message ? error.message : t('common:actionFailed'))
+      }
       if (error instanceof ApiError && [403, 404].includes(error.status)) {
         refresh(); void client.invalidateQueries({ queryKey: ['private'] })
       }
@@ -89,15 +108,17 @@ export interface FormField {
   name: string; label: string; type?: 'text' | 'password' | 'integer' | 'float' | 'decimal' | 'datetime' | 'checkbox' | 'select' | 'textarea'
   required?: boolean; value?: string | number | boolean; min?: number; max?: number; maxLength?: number
   choices?: { value: string; label: string }[]; hint?: string; asInteger?: boolean
+  decimalPlaces?: number; allowZero?: boolean
 }
-export function ResourceForm({ title, fields, save, onSaved, note }: { title: string; fields: FormField[];
-  save: (body: Record<string, unknown>) => Promise<unknown>; onSaved?: () => void; note?: string }) {
+export function ResourceForm({ title, fields, save, onSaved, note, successToast = true }: { title: string; fields: FormField[];
+  save: (body: Record<string, unknown>) => Promise<unknown>; onSaved?: () => void; note?: string
+  successToast?: WorkspaceToastOption<unknown> }) {
   const { t } = useTranslation(['workspace', 'common'])
   const id = useId()
   const [values, setValues] = useState<Record<string, string | boolean>>(() => Object.fromEntries(fields.map(field =>
     [field.name, field.type === 'checkbox' ? Boolean(field.value) : String(field.value ?? '')])))
   const [invalid, setInvalid] = useState(false)
-  const mutation = useWorkspaceMutation(save, onSaved)
+  const mutation = useWorkspaceMutation(save, onSaved, { successToast, errorToast: false })
   function submit(event: FormEvent) {
     event.preventDefault(); setInvalid(false)
     try {
@@ -113,7 +134,11 @@ export function ResourceForm({ title, fields, save, onSaved, note }: { title: st
             || (field.min != null && value < field.min) || (field.max != null && value > field.max)) throw new Error()
           body[field.name] = value
         } else if (field.type === 'decimal') {
-          if (!/^\d+(\.\d{1,2})?$/.test(String(raw)) || Number(raw) <= 0 || Number(raw) > 99999999.99) throw new Error()
+          const places = field.decimalPlaces ?? 2
+          const pattern = new RegExp(`^\\d+(\\.\\d{1,${places}})?$`)
+          const value = Number(raw)
+          const tooSmall = field.allowZero ? value < 0 : value <= 0
+          if (!pattern.test(String(raw)) || !Number.isFinite(value) || tooSmall || value > 99999999.99) throw new Error()
           body[field.name] = raw
         } else body[field.name] = raw
       }
@@ -134,8 +159,12 @@ export function ResourceForm({ title, fields, save, onSaved, note }: { title: st
             : field.type === 'password' ? 'password'
             : ['integer', 'float', 'decimal'].includes(field.type ?? '') ? 'number' : 'text'}
             {...(field.type === 'checkbox' ? { checked: Boolean(values[field.name]) } : { value: String(values[field.name]) })}
-            required={field.required} min={field.type === 'decimal' ? .01 : field.min} max={field.type === 'decimal' ? 99999999.99 : field.max}
-            step={['datetime', 'float'].includes(field.type ?? '') ? 'any' : field.type === 'decimal' ? '.01' : '1'} maxLength={field.maxLength}
+            required={field.required}
+            min={field.type === 'decimal' ? (field.allowZero ? 0 : .01) : field.min}
+            max={field.type === 'decimal' ? 99999999.99 : field.max}
+            step={['datetime', 'float'].includes(field.type ?? '') ? 'any'
+              : field.type === 'decimal' ? (field.decimalPlaces === 3 ? '.001' : '.01') : '1'}
+            maxLength={field.maxLength}
             autoComplete={field.type === 'password' ? 'new-password' : undefined}
             dir={['datetime', 'integer', 'float', 'decimal'].includes(field.type ?? '') ? 'ltr' : undefined}
             onChange={event => setValues({ ...values, [field.name]: field.type === 'checkbox' ? event.target.checked : event.target.value })} />}
@@ -145,7 +174,6 @@ export function ResourceForm({ title, fields, save, onSaved, note }: { title: st
     </fieldset>
     {invalid && <p role="alert" className="error">{t('invalidForm')}</p>}
     {mutation.error && <p role="alert" className="error">{mutation.error.message}</p>}
-    {mutation.isSuccess && <p role="status">{t('saved')}</p>}
   </form>
 }
 
@@ -153,9 +181,8 @@ export function ActionButton({ children, action, className = 'text-button' }: {
   children: ReactNode; action: () => Promise<unknown>; className?: string
 }) {
   const mutation = useWorkspaceMutation(action)
-  const { t } = useTranslation('workspace')
   return <span className="inline-action"><button type="button" className={className} disabled={mutation.isPending}
+    aria-busy={mutation.isPending}
     onClick={() => mutation.mutate(undefined)}>{children}</button>
-    {mutation.error && <span role="alert" className="error">{mutation.error.message}</span>}
-    {mutation.isSuccess && <span role="status">{t('saved')}</span>}</span>
+    {mutation.error && <span role="alert" className="error">{mutation.error.message}</span>}</span>
 }

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -20,6 +20,10 @@ const AuthContext = createContext<AuthContextValue>({ user: null, pending: false
   acceptSession: async () => {}, refresh: () => {} })
 export function useAuth() { return useContext(AuthContext) }
 
+function isPrivateQuery(query: { queryKey: readonly unknown[] }) {
+  return ['bookings', 'private'].includes(String(query.queryKey[0]))
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation(['auth', 'common'])
   const client = useQueryClient()
@@ -27,25 +31,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const location = useLocation()
   const [ending, setEnding] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  // Ignore in-flight anonymous /session responses that finish after login/logout.
+  const sessionEpoch = useRef(0)
+  // Local session from login/logout until /session/ is explicitly revalidated (refresh).
+  const trustedSession = useRef(false)
   useEffect(() => { if (location.pathname === '/') setEnding(false) }, [location.pathname, ending])
-  const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getSession(signal),
-    refetchOnWindowFocus: true })
+  const session = useQuery({
+    queryKey: ['session'],
+    queryFn: async ({ signal }) => {
+      const epoch = sessionEpoch.current
+      const data = await getSession(signal)
+      if (epoch !== sessionEpoch.current) {
+        const cached = client.getQueryData<Session>(['session'])
+        if (cached !== undefined) return cached
+      } else if (trustedSession.current && !data.user) {
+        const cached = client.getQueryData<Session>(['session'])
+        if (cached?.user) return cached
+      }
+      trustedSession.current = Boolean(data.user)
+      return data
+    },
+    refetchOnWindowFocus: true,
+  })
   const user = session.error ? null : session.data?.user ?? null
   const refresh = useCallback(() => {
+    trustedSession.current = false
     void client.invalidateQueries({ queryKey: ['session'] })
   }, [client])
   useEffect(() => {
     if (!session.isPending && !user) {
-      void client.cancelQueries({ predicate: query => ['bookings', 'private'].includes(String(query.queryKey[0])) })
-      client.removeQueries({ predicate: query => ['bookings', 'private'].includes(String(query.queryKey[0])) })
+      void client.cancelQueries({ predicate: isPrivateQuery })
+      client.removeQueries({ predicate: isPrivateQuery })
     }
   }, [client, user, session.isPending])
 
   async function acceptSession(next: Session) {
-    const privateQuery = (query: { queryKey: readonly unknown[] }) => ['bookings', 'private'].includes(String(query.queryKey[0]))
-    await client.cancelQueries({ predicate: privateQuery })
-    client.removeQueries({ predicate: privateQuery })
+    sessionEpoch.current += 1
+    trustedSession.current = Boolean(next.user)
     client.setQueryData(['session'], next)
+    await client.cancelQueries({ predicate: isPrivateQuery })
+    client.removeQueries({ predicate: isPrivateQuery })
   }
   async function endSession() {
     setLogoutError(''); setEnding(true)
@@ -76,7 +101,8 @@ export function AccountNavigation({ variant = 'header' }: { variant?: 'header' |
   return <nav className={`account-nav account-nav-${variant}`} aria-label={t('account')}>
     {user ? (
       variant === 'sidebar'
-        ? <button type="button" className="logout-button" disabled={busy} onClick={() => void logout()}>
+        ? <button type="button" className="logout-button" disabled={busy} onClick={() => void logout()}
+            aria-label={t('logout')} title={t('logout')}>
             <Icon name="logout" />
             <span>{t('logout')}</span>
           </button>

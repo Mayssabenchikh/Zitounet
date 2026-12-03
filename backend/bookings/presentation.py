@@ -34,4 +34,6 @@ def available_actions(booking, user):
             continue
         if permitted and booking.statut in TRANSITIONS[internal][0]:
             actions.append(name)
+    if operator and booking.statut == "terminee" and not hasattr(booking, "rapport_recolte"):
+        actions.append("rapport-recolte")
     return actions

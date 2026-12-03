@@ -4,7 +4,10 @@ from rest_framework import serializers
 
 from core.serializers import InputSerializer, StrictInputMixin
 from mills.serializers import AvailabilityRequestSerializer, AwareDateTimeField, StrictIntegerField, FiniteFloatField
-from .models import HistoriqueReservation, ListeAttente, NotificationReservation, OperationTrituration, Reservation
+from .models import (
+    HistoriqueReservation, ListeAttente, NotificationReservation, OperationTrituration,
+    RapportRecolte, Reservation,
+)
 from .presentation import available_actions
 from .statistics import periode_par_defaut
 from django.utils.translation import gettext as _
@@ -43,18 +46,38 @@ class BookingSerializer(serializers.ModelSerializer):
         position = booking.ligne.huilerie.position
         return None if position is None else position.y
 
+    type_olive_nom = serializers.SerializerMethodField()
+    has_rapport = serializers.SerializerMethodField()
+
+    def get_type_olive_nom(self, booking):
+        variety = booking.type_olive
+        if variety is None:
+            return None
+        request = self.context.get("request")
+        language = "fr"
+        if request is not None:
+            user = getattr(request, "user", None)
+            language = getattr(user, "preferred_language", None) or getattr(request, "LANGUAGE_CODE", None) or "fr"
+        return variety.label(str(language))
+
+    def get_has_rapport(self, booking):
+        return hasattr(booking, "rapport_recolte")
+
     class Meta:
         model = Reservation
         fields = ["id", "agriculteur_id", "huilerie_id", "huilerie_nom", "huilerie_longitude",
                   "huilerie_latitude", "ligne_id", "ligne_nom",
-                  "quantite_estimee_kg", "debut_prevu", "fin_prevue", "statut", "statut_libelle",
+                  "quantite_estimee_kg", "type_olive_id", "type_olive_nom",
+                  "rendement_huile_pct_applique", "litres_estimes", "tarif_tnd_kg_applique",
+                  "paiement_estime_tnd", "debut_prevu", "fin_prevue", "statut", "statut_libelle",
                   "expire_le", "motif_decision", "created_at", "updated_at", "actions_autorisees",
-                  "estimation_duree", "proposition_replanification"]
+                  "estimation_duree", "proposition_replanification", "has_rapport"]
         read_only_fields = fields
 
 
 class BookingCreateSerializer(StrictInputMixin, AvailabilityRequestSerializer):
     ligne_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
+    type_olive_id = StrictIntegerField(min_value=1, max_value=9223372036854775807)
 
 
 class BookingFilterSerializer(InputSerializer):
@@ -84,6 +107,50 @@ class RescheduleSerializer(InputSerializer):
 class FinishSerializer(InputSerializer):
     quantite_reelle_kg = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
     observation = serializers.CharField(max_length=5000, allow_blank=True, default="")
+
+
+class HarvestReportCreateSerializer(InputSerializer):
+    quantite_reelle_kg = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+    litres_reels = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+    paiement_final_tnd = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0"))
+    acidite_pct = serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal("0"), max_value=Decimal("99.99"),
+        required=False, allow_null=True,
+    )
+    commentaire = serializers.CharField(max_length=5000, allow_blank=True, default="")
+
+
+class HarvestReportSerializer(serializers.ModelSerializer):
+    reservation_id = serializers.IntegerField(read_only=True)
+    huilerie_nom = serializers.CharField(source="reservation.ligne.huilerie.nom", read_only=True)
+    type_olive_nom = serializers.SerializerMethodField()
+    quantite_estimee_kg = serializers.DecimalField(
+        source="reservation.quantite_estimee_kg", max_digits=10, decimal_places=2, read_only=True,
+    )
+    litres_estimes = serializers.DecimalField(
+        source="reservation.litres_estimes", max_digits=10, decimal_places=2, read_only=True, allow_null=True,
+    )
+    paiement_estime_tnd = serializers.DecimalField(
+        source="reservation.paiement_estime_tnd", max_digits=12, decimal_places=3, read_only=True, allow_null=True,
+    )
+    debut_prevu = serializers.DateTimeField(source="reservation.debut_prevu", read_only=True)
+    fin_prevue = serializers.DateTimeField(source="reservation.fin_prevue", read_only=True)
+
+    def get_type_olive_nom(self, report):
+        variety = report.reservation.type_olive
+        return None if variety is None else variety.nom_fr
+
+    class Meta:
+        model = RapportRecolte
+        fields = [
+            "id", "reservation_id", "huilerie_nom", "type_olive_nom",
+            "quantite_estimee_kg", "quantite_reelle_kg",
+            "litres_estimes", "litres_reels",
+            "paiement_estime_tnd", "paiement_final_tnd",
+            "acidite_pct", "commentaire", "conseil_ia", "envoye_le", "lu_le",
+            "debut_prevu", "fin_prevue",
+        ]
+        read_only_fields = fields
 
 
 class HistorySerializer(serializers.ModelSerializer):

@@ -396,19 +396,28 @@ html[dir='rtl'] .premium-button .ui-icon:not(:first-child), html[dir='rtl'] .edi
   .premium-header .brand img { width: 150px; }
   .section-shell { width: calc(100% - 32px); }
   .premium-eyebrow { font-size: .59rem; gap: 10px; margin-block-end: 20px; }
-  .cinematic-hero { min-height: 0; }
-  .cinematic-inner { width: calc(100% - 40px); display: flex; flex-direction: column; min-height: 0; padding-block: 44px 18px; }
-  .hero-copy { padding: 0; width: 100%; }
-  .hero-copy h1 { font-size: clamp(2.8rem, 10.3vw, 4rem); line-height: 1.04; max-width: 510px; }
-  .hero-description { max-width: 430px; font-size: .88rem; margin-block: 20px 22px; }
+  .cinematic-hero { min-height: min(78svh, 640px); }
+  .cinematic-inner {
+    width: calc(100% - 32px); display: flex; flex-direction: column;
+    justify-content: flex-end; min-height: 0; padding-block: 28px 12px;
+  }
+  .hero-copy { padding: 0; width: 100%; max-width: 100%; color: var(--dark); }
+  .hero-copy h1 {
+    font-size: clamp(1.85rem, 7.2vw, 2.55rem); line-height: 1.12; max-width: 100%;
+    white-space: normal; overflow-wrap: anywhere; color: var(--dark);
+  }
+  .hero-description { max-width: 100%; font-size: .86rem; margin-block: 14px 18px; }
   .hero-wash { background: linear-gradient(0deg, #fcfaee 0%, #fcfaeea8 30%, #fcfaeef5 55%, #fcfaeeeb 100%); }
   .hero-actions .premium-button { font-size: .74rem; padding: 12px 14px; }
-  .hero-assurances { margin-block-start: 19px; gap: 18px; }
+  .hero-assurances { margin-block-start: 14px; gap: 12px; font-size: .7rem; }
   .hero-panel { width: 100%; margin-block-start: 8px; }
-  .hero-orb { width: 140px; inset-block-end: 8%; inset-inline-end: 4%; }
-  .hero-orbit-a, .hero-orbit-b, .hero-orbit-c { opacity: .55; }
-  .hero-baseline { width: calc(100% - 40px); padding-block: 15px 55px; font-size: .58rem; letter-spacing: .06em; align-items: center; }
-  .hero-baseline > span { max-width: 150px; }
+  .hero-orb { width: 120px; inset-block-end: 6%; inset-inline-end: 3%; opacity: .7; }
+  .hero-orbit-a, .hero-orbit-b, .hero-orbit-c { opacity: .4; }
+  .hero-baseline {
+    width: calc(100% - 32px); padding-block: 12px 28px; font-size: .58rem;
+    letter-spacing: .05em; align-items: flex-start; gap: 10px;
+  }
+  .hero-baseline > span { max-width: none; }
   .nearby-section { padding: 25px 18px 17px; border-radius: 16px; margin-block-start: -20px; }
   .section-heading { display: block; margin-block-end: 20px; }
   .section-heading > p { max-width: none; margin-block-start: 15px; font-size: .8rem; }
@@ -427,6 +436,10 @@ html[dir='rtl'] .premium-button .ui-icon:not(:first-child), html[dir='rtl'] .edi
   .step-card h3 { align-self: end; margin-block-end: 6px; font-size: 1rem; }
   .step-card p { font-size: .76rem; }
   .step-line { margin-block-start: 12px; }
+  .hero-actions { width: 100%; }
+  .hero-actions .premium-button { flex: 1 1 100%; width: 100%; }
+  .hero-assurances { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .hero-baseline { flex-direction: column; align-items: flex-start; gap: 12px; }
   .how-olives { display: none; }
   .alternatives-section { padding-block: 45px; }
   .alternatives-inner, .heritage-section { grid-template-columns: 1fr; gap: 30px; }
@@ -447,6 +460,16 @@ html[dir='rtl'] .premium-button .ui-icon:not(:first-child), html[dir='rtl'] .edi
   .premium-footer nav { margin: 0; flex-wrap: wrap; gap: 15px; width: 100%; }
   html[dir='rtl'] .hero-wash { background: linear-gradient(0deg, #fcfaee, #fcfaeea8 30%, #fcfaeef5 55%, #fcfaeeeb); }
   html[dir='rtl'] .hero-copy h1 { font-size: clamp(2.1rem, 8.3vw, 3.2rem); }
+}
+@media (max-width: 420px) {
+  .section-shell, .cinematic-inner, .hero-baseline { width: calc(100% - 24px); }
+  .hero-copy h1 { font-size: clamp(1.7rem, 8vw, 2.1rem); }
+  .step-card { grid-template-columns: 1fr; }
+  .step-card > img { width: 100%; height: 140px; grid-row: auto; object-fit: cover; }
+  .process-photos { grid-template-columns: 1fr; }
+  .premium-header .account-nav { flex-wrap: wrap; width: 100%; }
+  .premium-header .account-nav .auth-nav-button { flex: 1 1 auto; justify-content: center; }
+  html[dir='rtl'] .hero-copy h1 { font-size: clamp(1.55rem, 7vw, 1.95rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

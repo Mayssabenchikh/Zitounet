@@ -11,5 +11,8 @@
   "previous": "Previous",
   "next": "Next",
   "page": "Page {{page}}",
-  "notFound": "This page could not be found."
+  "notFound": "This page could not be found.",
+  "actionSuccess": "Action saved.",
+  "actionFailed": "The action failed.",
+  "dismissToast": "Dismiss notification"
 }

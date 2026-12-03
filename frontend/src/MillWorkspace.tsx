@@ -30,8 +30,7 @@ function MillsWorkspace() {
   const [formKey, setFormKey] = useState(0)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const query = usePrivateQuery(['managed-mills', page], signal => getManagedMills(page, signal))
-  const admin = !!user?.is_administrator || user?.role === 'admin'
-  const canCreate = user?.role === 'proprietaire' || admin
+  const canCreate = user?.role === 'proprietaire'
   useEffect(() => {
     const node = dialogRef.current
     if (!node) return
@@ -112,10 +111,7 @@ function MillsWorkspace() {
       onCancel={event => { event.preventDefault(); closeDialog() }}>
       {dialog?.type === 'create' && <div className="agents-dialog-body mills-dialog-body">
         <MillDialogHead titleId="mill-form-title" title={t('newMill')} icon="plus" onClose={closeDialog} />
-        <ResourceForm key={formKey} title={t('newMill')} fields={[
-          ...millFields(t),
-          ...(admin ? [{ name: 'proprietaire_id', label: t('ownerId'), type: 'integer' as const, min: 1, required: true }] : []),
-        ]} save={async body => {
+        <ResourceForm key={formKey} title={t('newMill')} fields={millFields(t)} save={async body => {
           const mill = await saveMill(body)
           navigate(`/gestion/${mill.id}`)
           return mill
@@ -204,6 +200,8 @@ function millFields(t: Translate, mill?: ManagedMill): FormField[] {
     { name: 'adresse', label: t('address'), required: true, maxLength: 255, value: mill?.adresse },
     { name: 'gouvernorat', label: t('governorate'), required: true, maxLength: 100, value: mill?.gouvernorat },
     { name: 'telephone', label: t('phone'), maxLength: 20, value: mill?.telephone },
+    { name: 'tarif_trituration_tnd_kg', label: t('triturationTariff'), type: 'decimal', required: true,
+      decimalPlaces: 3, value: mill?.tarif_trituration_tnd_kg ?? '0.180' },
   ]
 }
 
@@ -253,6 +251,7 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
     adresse: mill.adresse,
     gouvernorat: mill.gouvernorat,
     telephone: mill.telephone ?? '',
+    tarif_trituration_tnd_kg: mill.tarif_trituration_tnd_kg ?? '0.180',
     statut: mill.statut,
     latitude: mill.latitude == null ? '' : String(mill.latitude),
     longitude: mill.longitude == null ? '' : String(mill.longitude),
@@ -263,6 +262,7 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
       adresse: mill.adresse,
       gouvernorat: mill.gouvernorat,
       telephone: mill.telephone ?? '',
+      tarif_trituration_tnd_kg: mill.tarif_trituration_tnd_kg ?? '0.180',
       statut: mill.statut,
       latitude: mill.latitude == null ? '' : String(mill.latitude),
       longitude: mill.longitude == null ? '' : String(mill.longitude),
@@ -280,6 +280,7 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
     || values.adresse !== mill.adresse
     || values.gouvernorat !== mill.gouvernorat
     || values.telephone !== (mill.telephone ?? '')
+    || values.tarif_trituration_tnd_kg !== (mill.tarif_trituration_tnd_kg ?? '0.180')
     || values.statut !== mill.statut
     || values.latitude !== (mill.latitude == null ? '' : String(mill.latitude))
     || values.longitude !== (mill.longitude == null ? '' : String(mill.longitude))
@@ -290,6 +291,7 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
       adresse: values.adresse.trim(),
       gouvernorat: values.gouvernorat.trim(),
       telephone: values.telephone.trim(),
+      tarif_trituration_tnd_kg: values.tarif_trituration_tnd_kg.trim(),
       statut: values.statut,
     }, mill.id)
     const lat = values.latitude.trim()
@@ -374,6 +376,12 @@ function MillSummary({ mill }: { mill: ManagedMill }) {
             <input maxLength={20} dir="ltr" value={values.telephone} disabled={!canEdit || mutation.isPending}
               onChange={event => update('telephone', event.target.value)} />
           </label>
+          <label className="mill-summary-field">
+            <span>{t('triturationTariff')}</span>
+            <input type="number" min="0.001" step="0.001" inputMode="decimal" dir="ltr" required
+              value={values.tarif_trituration_tnd_kg} disabled={!canEdit || mutation.isPending}
+              onChange={event => update('tarif_trituration_tnd_kg', event.target.value)} />
+          </label>
           <label className="mill-summary-field mill-summary-field-full">
             <span>{t('status')}</span>
             <select value={values.statut} disabled={!canEdit || mutation.isPending || !!mill.archivee_le}
@@ -454,7 +462,11 @@ function LinesPanel({ mill, incidentsFirst = false }: { mill: ManagedMill; incid
     <header className="lines-toolbar">
       <div>
         <h2>{t('lines')}</h2>
-        <p className="dashboard-intro">{incidentsFirst ? t('portal:selectIncidentLine') : t('linesHelp')}</p>
+        <p className="dashboard-intro">
+          {incidentsFirst
+            ? t('portal:selectIncidentLine')
+            : canReport ? t('linesHelp') : t('linesHelpNoReport')}
+        </p>
       </div>
       {mill.permissions.gerer && <button type="button" className="primary-button mills-add-button"
         onClick={() => { setFormKey(key => key + 1); setDialog({ type: 'create' }) }}>
@@ -497,11 +509,13 @@ function LinesPanel({ mill, incidentsFirst = false }: { mill: ManagedMill; incid
                               onClick={() => { setFormKey(key => key + 1); setDialog({ type: 'edit', line }) }}>
                               <Icon name="edit" />
                             </button>}
-                            {canReport && <button type="button" className="icon-button danger-button"
-                              aria-label={t('markBreakdown')}
-                              onClick={() => { setFormKey(key => key + 1); setDialog({ type: 'incident', line }) }}>
-                              <Icon name="alert" />
-                            </button>}
+                            {canReport && (
+                              <button type="button" className="secondary-button lines-breakdown-button"
+                                onClick={() => { setFormKey(key => key + 1); setDialog({ type: 'incident', line }) }}>
+                                <Icon name="alert" />
+                                <span>{t('markBreakdown')}</span>
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -931,7 +945,7 @@ function TeamPanel({ mill }: { mill: ManagedMill }) {
                     value: agentChoices[0]?.value, choices: agentChoices },
                   { name: 'role_local', label: t('localRole'), type: 'select', value: 'agent',
                     choices: ['agent', 'gestionnaire'].map(value => ({ value, label: t(`roles.${value}`) })) },
-                  { name: 'peut_signaler_panne', label: t('canReport'), type: 'checkbox', value: false },
+                  { name: 'peut_signaler_panne', label: t('canReport'), type: 'checkbox', value: true },
                 ]} save={body => saveMember(mill.id, body)} onSaved={() => {
                   setFormKey(key => key + 1)
                   closeDialog()

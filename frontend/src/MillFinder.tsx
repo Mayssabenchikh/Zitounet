@@ -141,7 +141,7 @@ export default function MillFinder({ embedded = false, workspace = false }: { em
           <button className="primary-button" type="submit">
             <Icon name="search" /><span>{t('search')}</span>
           </button>
-          <button type="button" className="text-button" onClick={reset}>{t('reset')}</button>
+          <button type="button" className="finder-reset" onClick={reset}>{t('reset')}</button>
         </div>
       </form>
       <p className="privacy-note">{t('locationPrivacy')}</p>

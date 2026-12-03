@@ -87,6 +87,15 @@ class LoginSerializer(InputSerializer):
     password = serializers.CharField(trim_whitespace=False, write_only=True, max_length=128)
 
 
+class LoginOTPVerifySerializer(InputSerializer):
+    challenge = serializers.CharField(max_length=64)
+    code = serializers.CharField(max_length=12, trim_whitespace=False)
+
+
+class LoginOTPResendSerializer(InputSerializer):
+    challenge = serializers.CharField(max_length=64)
+
+
 class PasswordSerializer(InputSerializer):
     current_password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
     new_password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)

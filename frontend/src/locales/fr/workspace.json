@@ -20,6 +20,7 @@
   "address": "Adresse",
   "governorate": "Gouvernorat",
   "phone": "Téléphone",
+  "triturationTariff": "Tarif trituration (TND/kg)",
   "status": "Statut",
   "millWorkspace": "Espace huilerie",
   "millSections": "Rubriques de l’huilerie",
@@ -139,14 +140,44 @@
   "emptyFilteredBookings": "Aucune réservation ne correspond à ces filtres.",
   "allMills": "Toutes mes huileries",
   "actualQuantity": "Quantité réelle (kg)",
+  "actualLitres": "Litres d’huile réels",
+  "finalPayment": "Paiement final (TND)",
+  "acidity": "Acidité (%)",
+  "reportComment": "Commentaire pour l’agriculteur",
+  "harvestReportHelp": "Renseignez les valeurs mesurées après trituration. L’agriculteur reçoit une notification.",
+  "oliveTypeValue": "Variété : {{name}}",
+  "estimatedLitres": "Huile estimée : {{amount}} L",
+  "estimatedPayment": "Paiement estimé : {{amount}} TND",
+  "reportAlreadySent": "Un rapport de récolte a déjà été envoyé.",
   "observation": "Observation",
   "newStart": "Nouveau début — heure de Tunisie",
   "rescheduleHelp": "La demande sera replacée sur la même ligne avec un nouveau contrôle de disponibilité et un nouveau délai de confirmation.",
   "serverCheck": "Le serveur vérifie le statut, les habilitations et les contraintes métier avant d’enregistrer l’action.",
   "findAlternative": "Chercher une autre huilerie",
   "manageBooking": "Gérer",
-  "manageBookingHelp": "Proposition du moulin, huilerie de secours et actions.",
+  "manageBookingHelp": "Décisions, motifs et suivi de cette réservation.",
   "actionsSection": "Actions",
+  "decisionActions": "Décision",
+  "adjustActions": "Ajustements",
+  "confirmActionEyebrow": "Confirmation",
+  "confirmActions": {
+    "confirmer": {
+      "title": "Confirmer cette réservation ?",
+      "body": "La réservation n° {{id}} pour {{mill}} passera au statut confirmée."
+    },
+    "annuler": {
+      "title": "Annuler cette réservation ?",
+      "body": "La réservation n° {{id}} sera annulée. Cette action informe l’agriculteur."
+    },
+    "demarrer": {
+      "title": "Démarrer la trituration ?",
+      "body": "La réservation n° {{id}} passera en cours et l’heure de début réelle sera enregistrée."
+    },
+    "valider-proposition": {
+      "title": "Valider la proposition ?",
+      "body": "Le nouveau créneau sera appliqué à la réservation n° {{id}} et l’agriculteur sera informé."
+    }
+  },
   "proposalPendingTitle": "Proposition de replanification prête",
   "history": "Voir l’historique",
   "historyShort": "Historique",
@@ -287,8 +318,23 @@
     "absent": "Signaler une absence",
     "valider-proposition": "Valider la proposition",
     "demarrer": "Démarrer la trituration",
-    "terminer": "Terminer la trituration"
+    "terminer": "Terminer la trituration",
+    "rapport-recolte": "Envoyer le rapport de récolte"
   },
+  "actionDone": {
+    "confirmer": "Réservation confirmée.",
+    "refuser": "Réservation refusée.",
+    "annuler": "Réservation annulée.",
+    "a-replanifier": "Replanification demandée.",
+    "replanifier": "Réservation replanifiée.",
+    "retard": "Retard signalé.",
+    "absent": "Absence signalée.",
+    "valider-proposition": "Proposition validée.",
+    "demarrer": "Trituration démarrée.",
+    "terminer": "Trituration terminée.",
+    "rapport-recolte": "Rapport de récolte envoyé."
+  },
+  "actionWorking": "Traitement en cours…",
   "proposalPending": "Proposition de replanification prête : {{mill}} — {{start}} → {{end}}",
   "proposalValidateHelp": "La validation applique le nouveau créneau et informe l’agriculteur.",
   "incidentActions": {

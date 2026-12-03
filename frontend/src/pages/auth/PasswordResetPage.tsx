@@ -25,6 +25,7 @@ export default function PasswordResetPage({ confirm = false }: { confirm?: boole
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmation, setShowConfirmation] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -60,18 +61,18 @@ export default function PasswordResetPage({ confirm = false }: { confirm?: boole
             <input id="reset-password" type={showPassword ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={password} onChange={event => setPassword(event.target.value)} />
             <button type="button" aria-pressed={showPassword}
               aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
-              onClick={() => setShowPassword(!showPassword)}>
+              onClick={() => setShowPassword(value => !value)}>
               <Icon name={showPassword ? 'eyeOff' : 'eye'} />
             </button>
           </div>
           <p className="field-hint">{t('auth:passwordHelp')}</p>
           <label htmlFor="reset-confirmation">{t('confirmPassword')}</label>
           <div className="password-control">
-            <input id="reset-confirmation" type={showPassword ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
-            <button type="button" aria-pressed={showPassword}
-              aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
-              onClick={() => setShowPassword(!showPassword)}>
-              <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+            <input id="reset-confirmation" type={showConfirmation ? 'text' : 'password'} required maxLength={128} autoComplete="new-password" dir="ltr" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+            <button type="button" aria-pressed={showConfirmation}
+              aria-label={t(showConfirmation ? 'hidePassword' : 'showPassword')}
+              onClick={() => setShowConfirmation(value => !value)}>
+              <Icon name={showConfirmation ? 'eyeOff' : 'eye'} />
             </button>
           </div>
         </>}

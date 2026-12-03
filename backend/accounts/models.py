@@ -38,3 +38,23 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+
+
+class LoginOTPChallenge(models.Model):
+    """Défi OTP email après validation du mot de passe (connexion en 2 étapes)."""
+
+    token = models.CharField(max_length=64, unique=True, db_index=True)
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="otp_challenges")
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "consumed_at"]),
+        ]
+
+    def __str__(self):
+        return f"OTP {self.user_id} @ {self.created_at:%Y-%m-%d %H:%M}"

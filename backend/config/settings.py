@@ -199,6 +199,8 @@ if (_frontend.scheme not in {"http", "https"} or not _frontend.hostname or _fron
     raise ImproperlyConfigured("ZITOUNET_FRONTEND_URL doit être une origine HTTP(S) sans chemin ni identifiants.")
 PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=3600)
 ACCOUNT_ACTIVATION_TIMEOUT = env.int("ACCOUNT_ACTIVATION_TIMEOUT", default=86400)
+LOGIN_OTP_TIMEOUT = env.int("LOGIN_OTP_TIMEOUT", default=600)
+LOGIN_OTP_MAX_ATTEMPTS = env.int("LOGIN_OTP_MAX_ATTEMPTS", default=5)
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend" if DEBUG
                     else "django.core.mail.backends.smtp.EmailBackend")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ZitouNet <no-reply@example.com>")
@@ -212,6 +214,7 @@ EMAIL_TIMEOUT = 10
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].update({
     "password_reset": "5/hour", "password_reset_confirm": "20/hour",
     "activation_request": "5/hour", "activation_confirm": "20/hour",
+    "login_otp": "20/min", "login_otp_resend": "5/min",
 })
 
 # Gemini (optionnel) : enrichissement textuel des recommandations ; le classement reste PostGIS.

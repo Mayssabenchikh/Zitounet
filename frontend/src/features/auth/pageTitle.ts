@@ -3,6 +3,7 @@ export function pageTitleKey(pathname: string): { ns: string; key: string } | nu
   if (pathname === '/' || pathname === '') return { ns: 'landing', key: 'documentTitle' }
   if (pathname.startsWith('/app/')) return { ns: 'portal', key: 'overview' }
   if (pathname.startsWith('/reservations')) return { ns: 'auth', key: 'bookings' }
+  if (pathname.startsWith('/rapports')) return { ns: 'farmer', key: 'myReports' }
   if (pathname.startsWith('/planning')) return { ns: 'workspace', key: 'planning' }
   if (pathname.startsWith('/operations')) return { ns: 'workspace', key: 'operations' }
   if (pathname.startsWith('/gestion')) return { ns: 'workspace', key: 'manageMills' }

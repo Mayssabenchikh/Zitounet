@@ -61,7 +61,42 @@ body:has(.farmer-header) .bookings-workspace .bookings-panel {
 body:has(.farmer-header) .bookings-workspace .bookings-panel-body {
   flex: 1 1 0;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden; /* 5 lignes tiennent dans la hauteur : pas de barre de défilement */
+  container-type: size;
+  container-name: bookings-panel;
+  scrollbar-width: none;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-panel-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-table {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-table-head {
+  height: var(--bookings-head-h, 2.6rem);
+  min-height: var(--bookings-head-h, 2.6rem);
+  max-height: var(--bookings-head-h, 2.6rem);
+  padding-block: 0;
+}
+body:has(.farmer-header) .bookings-workspace .bookings-table-body {
+  flex: 1 1 0;
+  min-height: 0;
+  height: calc(100% - var(--bookings-head-h, 2.6rem));
+  max-height: calc(100% - var(--bookings-head-h, 2.6rem));
+  overflow: hidden;
+  grid-auto-rows: calc(100% / 5);
+}
+body:has(.farmer-header) .bookings-workspace .bookings-row {
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  padding-block: .85rem;
+  font-size: .95rem;
+  overflow: hidden;
 }
 body:has(.farmer-header) .bookings-workspace .bookings-pagination {
   flex: 0 0 auto;
@@ -158,6 +193,38 @@ html[dir='rtl'] .farmer-home h2, html[dir='rtl'] .farmer-home h3 { font-family: 
   .farmer-header .farmer-primary-nav { justify-content: center; }
   .farmer-header .farmer-header-actions { justify-content: flex-end; }
 }
+@media (max-width: 800px) {
+  html:has(.farmer-header):has(.bookings-workspace),
+  body:has(.farmer-header):has(.bookings-workspace) {
+    overflow: auto;
+    height: auto;
+  }
+  body:has(.farmer-header):has(.bookings-workspace) #root,
+  body:has(.farmer-header):has(.bookings-workspace) #main-content {
+    height: auto;
+    overflow: visible;
+  }
+  body:has(.farmer-header) .bookings-workspace {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  body:has(.farmer-header) .bookings-workspace .bookings-panel,
+  body:has(.farmer-header) .bookings-workspace .bookings-panel-body,
+  body:has(.farmer-header) .bookings-workspace .bookings-table,
+  body:has(.farmer-header) .bookings-workspace .bookings-table-body {
+    overflow: visible;
+    max-height: none;
+    height: auto;
+  }
+  body:has(.farmer-header) .bookings-workspace .bookings-row {
+    overflow: visible;
+  }
+  body:has(.farmer-header) .profile-page {
+    min-height: 0;
+    padding: 16px 12px 28px;
+  }
+}
 @media (max-width: 700px) {
   .farmer-header .header-inner { padding: 12px 18px; }
   .farmer-header .site-controls { gap: 12px; }
@@ -166,12 +233,14 @@ html[dir='rtl'] .farmer-home h2, html[dir='rtl'] .farmer-home h3 { font-family: 
   .farmer-header .farmer-header-actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; }
   .farmer-header .farmer-user-button { width: 100%; justify-content: flex-start; }
   .farmer-user-name { max-width: 100px; }
-  .farmer-home { padding-block: 22px; }
+  .farmer-home { padding-block: 22px; padding-inline: 0; }
   .farmer-welcome { align-items: flex-start; flex-direction: column; padding: 22px; }
   .farmer-welcome .premium-button { width: 100%; }
   .farmer-home-grid { grid-template-columns: 1fr; }
   .farmer-home-grid > section:has(> h2#indicators-heading) .filter-form { grid-template-columns: 1fr 1fr; }
   .farmer-home-grid > section:has(> h2#indicators-heading) .statistics-grid { grid-template-columns: 1fr 1fr; }
+  .harvest-reports-page { padding-inline: 0; }
+  .harvest-reports-page .operations-table table { min-width: 560px; }
 }
 @media (max-width: 380px) {
   .farmer-header .brand img { width: 132px; }
@@ -181,4 +250,5 @@ html[dir='rtl'] .farmer-home h2, html[dir='rtl'] .farmer-home h3 { font-family: 
   .farmer-dropdown-panel { width: min(310px, calc(100vw - 24px)); }
   .farmer-home-grid > section:has(> h2#indicators-heading) .filter-form,
   .farmer-home-grid > section:has(> h2#indicators-heading) .statistics-grid { grid-template-columns: 1fr; }
+  .farmer-header .farmer-primary-nav { grid-template-columns: 1fr; }
 }

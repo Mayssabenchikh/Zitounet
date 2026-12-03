@@ -11,5 +11,8 @@
   "previous": "Précédent",
   "next": "Suivant",
   "page": "Page {{page}}",
-  "notFound": "Cette page est introuvable."
+  "notFound": "Cette page est introuvable.",
+  "actionSuccess": "Action enregistrée.",
+  "actionFailed": "L’action a échoué.",
+  "dismissToast": "Fermer la notification"
 }

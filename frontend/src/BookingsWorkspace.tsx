@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ApiError, getBooking } from './api'
+import { ApiError, createHarvestReport, getBooking } from './api'
 import { StatusPage } from './app/Access'
 import { useAuth } from './Auth'
 import { isFarmer } from './features/auth/access'
 import { date, number, timeOfDay, tomorrowMorning, tunisInputToISO } from './format'
 import { bookingAction, filteredBookings, getHistory, getOperations, validateReplanProposal, type BookingFilters } from './workspaceApi'
-import { AccountGate, ActionButton, Pager, QueryState, ResourceForm, usePrivateQuery, type FormField } from './workspace'
+import { AccountGate, Pager, QueryState, ResourceForm, usePrivateQuery, useWorkspaceMutation, type FormField } from './workspace'
 import type { Booking, BookingAction } from './types'
 import { AlternativeRequest } from './AlternativeRequest'
 import DayAgenda from './DayAgenda'
@@ -34,7 +35,7 @@ function BookingList({ planning = false }: { planning?: boolean }) {
   const [page, setPage] = useState(1)
   const [invalid, setInvalid] = useState(false)
   const query = usePrivateQuery(['reservation-list', filters, page, planning],
-    signal => filteredBookings(page, filters, signal, planning ? 100 : 6))
+    signal => filteredBookings(page, filters, signal, planning ? 100 : 5))
   const millId = filters.huilerie_id
   const hasActiveFilters = !planning && !!(filters.statut || filters.debut_apres || filters.debut_avant)
   const title = planning ? t('planning')
@@ -228,6 +229,15 @@ function bookingActionFields(action: BookingAction, booking: Booking, t: (key: s
     { name: 'quantite_reelle_kg', label: t('actualQuantity'), type: 'decimal', required: true, value: booking.quantite_estimee_kg },
     { name: 'observation', label: t('observation'), type: 'textarea', maxLength: 5000 },
   ]
+  if (action === 'rapport-recolte') return [
+    { name: 'quantite_reelle_kg', label: t('actualQuantity'), type: 'decimal', required: true, value: booking.quantite_estimee_kg },
+    { name: 'litres_reels', label: t('actualLitres'), type: 'decimal', required: true,
+      value: booking.litres_estimes ?? '' },
+    { name: 'paiement_final_tnd', label: t('finalPayment'), type: 'decimal', required: true, decimalPlaces: 3,
+      allowZero: true, value: booking.paiement_estime_tnd ?? '' },
+    { name: 'acidite_pct', label: t('acidity'), type: 'decimal', allowZero: true },
+    { name: 'commentaire', label: t('reportComment'), type: 'textarea', maxLength: 5000 },
+  ]
   if (action === 'replanifier') return [
     { name: 'debut_prevu', label: t('newStart'), type: 'datetime', required: true, value: tomorrowMorning() },
     { name: 'motif', label: t('reason'), type: 'textarea', maxLength: 2000 },
@@ -243,20 +253,46 @@ function bookingAllowedActions(booking: Booking, userId?: number): BookingAction
     && ['en_attente', 'confirmee', 'a_replanifier', 'en_retard'].includes(booking.statut) ? ['annuler'] : [])
 }
 
-const instantActions = ['confirmer', 'annuler', 'demarrer', 'valider-proposition']
+const confirmActions = ['confirmer', 'annuler', 'demarrer', 'valider-proposition'] as const
+const decisionActions = ['confirmer', 'valider-proposition', 'demarrer', 'terminer', 'rapport-recolte'] as const
+const adjustActions = ['refuser', 'a-replanifier', 'replanifier', 'retard', 'absent'] as const
 
 function BookingActionPanel({ booking, onDone }: { booking: Booking; onDone?: () => void }) {
-  const { t, i18n } = useTranslation(['workspace', 'auth', 'bookings'])
+  const { t, i18n } = useTranslation(['workspace', 'auth', 'bookings', 'common'])
   const language = i18n.resolvedLanguage ?? 'fr'
   const { user } = useAuth()
   const [action, setAction] = useState<BookingAction | null>(null)
+  const [confirming, setConfirming] = useState<BookingAction | null>(null)
   const actions = bookingAllowedActions(booking, user?.id)
   const proposal = booking.proposition_replanification
   const fields = action ? bookingActionFields(action, booking, t) : []
   const canSeekAlternative = booking.statut === 'a_replanifier'
     && (booking.agriculteur_id === user?.id || actions.includes('replanifier'))
-  const primaryActions = actions.filter(value => value !== 'annuler')
+  const decisions = actions.filter(value => (decisionActions as readonly string[]).includes(value))
+  const adjustments = actions.filter(value => (adjustActions as readonly string[]).includes(value))
   const cancelAction = actions.includes('annuler')
+  const confirmMutation = useWorkspaceMutation(async () => {
+    if (!confirming) return confirming
+    if (confirming === 'valider-proposition') {
+      await validateReplanProposal(booking.id, proposal?.notification_id ? { notification_id: proposal.notification_id } : {})
+    } else {
+      await bookingAction(booking.id, confirming, {})
+    }
+    return confirming
+  }, () => { setConfirming(null); onDone?.() }, {
+    successToast: action => (action ? t(`actionDone.${action}`) : t('saved')),
+  })
+
+  function requestAction(value: BookingAction) {
+    if ((confirmActions as readonly string[]).includes(value)) {
+      setAction(null)
+      setConfirming(value)
+      return
+    }
+    setConfirming(null)
+    setAction(action === value ? null : value)
+  }
+
   return <div className="booking-action-panel">
     {proposal?.debut_prevu && proposal.fin_prevue && <div className="booking-proposal-card" role="status">
       <div className="booking-proposal-head">
@@ -280,56 +316,112 @@ function BookingActionPanel({ booking, onDone }: { booking: Booking; onDone?: ()
       </section>
     )}
 
-    {(actions.length > 0 || canSeekAlternative) && (
-      <section className="booking-section" aria-label={t('actionsSection')}>
-        <p className="booking-section-label">{t('actionsSection')}</p>
-        <div className="booking-action-grid">
-          {primaryActions.map(value => instantActions.includes(value)
-            ? <ActionButton key={value} className="primary-button booking-action-btn"
-              action={async () => {
-                if (value === 'valider-proposition') {
-                  await validateReplanProposal(booking.id, proposal?.notification_id ? { notification_id: proposal.notification_id } : {})
-                } else {
-                  await bookingAction(booking.id, value as BookingAction, {})
-                }
-                onDone?.()
-              }}>
-              {t(`actions.${value}`)}
-            </ActionButton>
-            : <button key={value} type="button"
-              className={`secondary-button booking-action-btn${action === value ? ' is-active' : ''}`}
-              onClick={() => setAction(action === value ? null : value as BookingAction)}>
-              {t(`actions.${value}`)}
-            </button>)}
-          {canSeekAlternative && (
-            <Link className="secondary-button booking-action-btn" to="/huileries" onClick={() => onDone?.()}>
-              <Icon name="search" />
-              <span>{t('findAlternative')}</span>
-            </Link>
-          )}
-          {cancelAction && (
-            <ActionButton className="booking-action-btn booking-action-danger" action={async () => {
-              await bookingAction(booking.id, 'annuler', {}); onDone?.()
-            }}>
-              {t('auth:cancelBooking')}
-            </ActionButton>
-          )}
+    {confirming && (
+      <div className="booking-confirm-alert" role="alertdialog" aria-labelledby={`booking-confirm-title-${booking.id}`}
+        aria-describedby={`booking-confirm-desc-${booking.id}`}>
+        <div className="booking-confirm-copy">
+          <p className="booking-confirm-eyebrow">{t('confirmActionEyebrow')}</p>
+          <h3 id={`booking-confirm-title-${booking.id}`}>{t(`confirmActions.${confirming}.title`)}</h3>
+          <p id={`booking-confirm-desc-${booking.id}`}>{t(`confirmActions.${confirming}.body`, {
+            id: number(booking.id, language),
+            mill: booking.huilerie_nom,
+          })}</p>
         </div>
-      </section>
-    )}
-
-    {action && actions.includes(action) && (
-      <div className="booking-action-form">
-        <ResourceForm key={action} title={t(`actions.${action}`)}
-          note={t(action === 'replanifier' ? 'rescheduleHelp' : 'serverCheck')}
-          fields={fields}
-          save={body => bookingAction(booking.id, action, body)}
-          onSaved={() => { setAction(null); onDone?.() }} />
+        {confirmMutation.error && <p role="alert" className="error">{confirmMutation.error.message}</p>}
+        <div className="booking-confirm-actions">
+          <button type="button" className="secondary-button booking-action-btn" disabled={confirmMutation.isPending}
+            onClick={() => setConfirming(null)}>
+            {t('common:close')}
+          </button>
+          <button type="button"
+            className={`booking-action-btn ${confirming === 'annuler' ? 'booking-action-danger' : 'primary-button'}`}
+            disabled={confirmMutation.isPending}
+            aria-busy={confirmMutation.isPending}
+            onClick={() => confirmMutation.mutate(undefined)}>
+            {confirmMutation.isPending ? t('actionWorking') : t(`actions.${confirming}`)}
+          </button>
+        </div>
       </div>
     )}
 
-    {canSeekAlternative && <AlternativeRequest booking={booking.id} />}
+    {(actions.length > 0 || canSeekAlternative) && !confirming && (
+      <section className="booking-section" aria-label={t('actionsSection')}>
+        {decisions.length > 0 && <>
+          <p className="booking-section-label">{t('decisionActions')}</p>
+          <div className="booking-action-grid">
+            {decisions.map(value => (
+              <button key={value} type="button" className="primary-button booking-action-btn"
+                onClick={() => requestAction(value as BookingAction)}>
+                {t(`actions.${value}`)}
+              </button>
+            ))}
+          </div>
+        </>}
+        {(adjustments.length > 0 || canSeekAlternative) && <>
+          <p className="booking-section-label">{t('adjustActions')}</p>
+          <div className="booking-action-grid">
+            {adjustments.map(value => (
+              <button key={value} type="button"
+                className={`secondary-button booking-action-btn${action === value ? ' is-active' : ''}`}
+                onClick={() => requestAction(value as BookingAction)}>
+                {t(`actions.${value}`)}
+              </button>
+            ))}
+            {canSeekAlternative && (
+              <Link className="secondary-button booking-action-btn" to="/huileries" onClick={() => onDone?.()}>
+                <Icon name="search" />
+                <span>{t('findAlternative')}</span>
+              </Link>
+            )}
+          </div>
+        </>}
+        {cancelAction && (
+          <div className="booking-action-danger-row">
+            <button type="button" className="booking-action-btn booking-action-danger"
+              onClick={() => requestAction('annuler')}>
+              {t('auth:cancelBooking')}
+            </button>
+          </div>
+        )}
+      </section>
+    )}
+
+    {action && actions.includes(action) && !confirming && (
+      <div className="booking-action-form">
+        <ResourceForm key={action} title={t(`actions.${action}`)}
+          note={t(action === 'replanifier' ? 'rescheduleHelp'
+            : action === 'rapport-recolte' ? 'harvestReportHelp' : 'serverCheck')}
+          fields={fields}
+          save={body => action === 'rapport-recolte'
+            ? createHarvestReport(booking.id, body as {
+              quantite_reelle_kg: string; litres_reels: string; paiement_final_tnd: string
+              acidite_pct?: string; commentaire?: string
+            }).then(() => booking)
+            : bookingAction(booking.id, action, body)}
+          onSaved={() => { setAction(null); onDone?.() }}
+          successToast={t(`actionDone.${action}`)} />
+      </div>
+    )}
+
+    {canSeekAlternative && !confirming && <AlternativeRequest booking={booking.id} />}
   </div>
+}
+
+function useModalDialog(open: boolean, onClose: () => void) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const node = dialogRef.current
+    if (!node) return
+    if (!node.open) node.showModal()
+    const onDialogClose = () => onClose()
+    node.addEventListener('close', onDialogClose)
+    return () => {
+      node.removeEventListener('close', onDialogClose)
+      if (node.open) node.close()
+    }
+  }, [open, onClose])
+  return dialogRef
 }
 
 function BookingActionsDialog({ booking }: { booking: Booking }) {
@@ -337,17 +429,10 @@ function BookingActionsDialog({ booking }: { booking: Booking }) {
   const language = i18n.resolvedLanguage ?? 'fr'
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const close = () => setOpen(false)
+  const dialogRef = useModalDialog(open, close)
   const actions = bookingAllowedActions(booking, user?.id)
   const hasExtras = booking.statut === 'a_replanifier' || Boolean(booking.proposition_replanification?.debut_prevu)
-  useEffect(() => {
-    const node = dialogRef.current
-    if (!node) return
-    if (open) {
-      if (!node.open) node.showModal()
-    } else if (node.open) node.close()
-  }, [open])
-  const close = () => setOpen(false)
   if (actions.length === 0 && !hasExtras) return null
   return <>
     <button type="button" className="bookings-tool-btn bookings-manage-button"
@@ -355,46 +440,48 @@ function BookingActionsDialog({ booking }: { booking: Booking }) {
       <Icon name="settings" />
       <span>{t('manageBooking')}</span>
     </button>
-    <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-actions-dialog"
-      aria-labelledby={`booking-actions-title-${booking.id}`}
-      onClose={close}
-      onCancel={event => { event.preventDefault(); close() }}>
-      {open && <div className="agents-dialog-body mills-dialog-body bookings-actions-body">
-        <div className="agents-dialog-head">
-          <div className="agents-dialog-title">
-            <span className="agents-dialog-badge" aria-hidden="true"><Icon name="settings" /></span>
-            <div>
-              <h2 id={`booking-actions-title-${booking.id}`}>{t('manageBooking')}</h2>
-              <p>{t('manageBookingHelp')}</p>
+    {open && createPortal(
+      <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-actions-dialog"
+        aria-labelledby={`booking-actions-title-${booking.id}`}
+        onCancel={event => { event.preventDefault(); close() }}>
+        <div className="agents-dialog-body mills-dialog-body bookings-actions-body">
+          <div className="agents-dialog-head">
+            <div className="agents-dialog-title">
+              <span className="agents-dialog-badge" aria-hidden="true"><Icon name="settings" /></span>
+              <div>
+                <h2 id={`booking-actions-title-${booking.id}`}>{t('manageBooking')}</h2>
+                <p>{t('manageBookingHelp')}</p>
+              </div>
+            </div>
+            <button type="button" className="icon-button agents-dialog-close" aria-label={t('common:close')} onClick={close}>
+              <Icon name="close" />
+            </button>
+          </div>
+          <div className="booking-actions-meta">
+            <div className="booking-actions-meta-main">
+              <span className={`badge status-${booking.statut}`}>{booking.statut_libelle}</span>
+              <strong className="booking-actions-mill">{booking.huilerie_nom}</strong>
+            </div>
+            <div className="booking-actions-meta-details">
+              <span>{t('auth:bookingNumber', { id: number(booking.id, language) })}</span>
+              <span>{booking.ligne_nom}</span>
+              <span className="booking-actions-slot">
+                {date(booking.debut_prevu, language)}
+                <span aria-hidden="true"> → </span>
+                {date(booking.fin_prevue, language)}
+              </span>
             </div>
           </div>
-          <button type="button" className="icon-button agents-dialog-close" aria-label={t('common:close')} onClick={close}>
-            <Icon name="close" />
-          </button>
+          <BookingActionPanel booking={booking} onDone={close} />
         </div>
-        <div className="booking-actions-meta">
-          <div className="booking-actions-meta-main">
-            <span className={`badge status-${booking.statut}`}>{booking.statut_libelle}</span>
-            <strong className="booking-actions-mill">{booking.huilerie_nom}</strong>
-          </div>
-          <div className="booking-actions-meta-details">
-            <span>{t('auth:bookingNumber', { id: number(booking.id, language) })}</span>
-            <span>{booking.ligne_nom}</span>
-            <span className="booking-actions-slot">
-              {date(booking.debut_prevu, language)}
-              <span aria-hidden="true"> → </span>
-              {date(booking.fin_prevue, language)}
-            </span>
-          </div>
-        </div>
-        <BookingActionPanel booking={booking} onDone={close} />
-      </div>}
-    </dialog>
+      </dialog>,
+      document.body,
+    )}
   </>
 }
 
 function BookingActions({ booking }: { booking: Booking }) {
-  return <BookingActionPanel booking={booking} />
+  return <BookingActionsDialog booking={booking} />
 }
 
 function BookingTableRows({ booking }: { booking: Booking }) {
@@ -435,6 +522,14 @@ function BookingCard({ booking }: { booking: Booking }) {
     <p>{t('auth:bookingNumber', { id: number(booking.id, language) })} · {booking.ligne_nom}</p>
     <p>{date(booking.debut_prevu, language)} → {date(booking.fin_prevue, language)}</p>
     <p>{t('auth:quantity', { amount: number(Number(booking.quantite_estimee_kg), language) })}</p>
+    {booking.type_olive_nom && <p>{t('oliveTypeValue', { name: booking.type_olive_nom })}</p>}
+    {booking.litres_estimes != null && (
+      <p>{t('estimatedLitres', { amount: number(Number(booking.litres_estimes), language) })}</p>
+    )}
+    {booking.paiement_estime_tnd != null && (
+      <p>{t('estimatedPayment', { amount: number(Number(booking.paiement_estime_tnd), language) })}</p>
+    )}
+    {booking.has_rapport && <p className="field-hint">{t('reportAlreadySent')}</p>}
     {booking.statut === 'en_attente' && booking.expire_le && <p>{t('auth:holdDeadline', { date: date(booking.expire_le, language) })}</p>}
     {booking.motif_decision && <p>{booking.motif_decision}</p>}
     <BookingActions booking={booking} />
@@ -445,16 +540,9 @@ function HistoryPanel({ booking }: { booking: number }) {
   const { t, i18n } = useTranslation(['workspace', 'common'])
   const language = i18n.resolvedLanguage ?? 'fr'
   const [open, setOpen] = useState(false)
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const query = usePrivateQuery(['history', booking], signal => getHistory(booking, signal), open)
-  useEffect(() => {
-    const node = dialogRef.current
-    if (!node) return
-    if (open) {
-      if (!node.open) node.showModal()
-    } else if (node.open) node.close()
-  }, [open])
   const close = () => setOpen(false)
+  const dialogRef = useModalDialog(open, close)
+  const query = usePrivateQuery(['history', booking], signal => getHistory(booking, signal), open)
   return <>
     <button type="button" className="bookings-tool-btn bookings-history-button"
       aria-label={t('history')}
@@ -462,36 +550,38 @@ function HistoryPanel({ booking }: { booking: number }) {
       <Icon name="clock" />
       <span>{t('historyShort')}</span>
     </button>
-    <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-history-dialog"
-      aria-labelledby={`history-title-${booking}`}
-      onClose={close}
-      onCancel={event => { event.preventDefault(); close() }}>
-      {open && <div className="agents-dialog-body mills-dialog-body bookings-history-body">
-        <div className="agents-dialog-head">
-          <div className="agents-dialog-title">
-            <span className="agents-dialog-badge" aria-hidden="true"><Icon name="clock" /></span>
-            <div>
-              <h2 id={`history-title-${booking}`}>{t('historyTitle')}</h2>
-              <p>{t('historyHelp', { id: number(booking, language) })}</p>
+    {open && createPortal(
+      <dialog ref={dialogRef} className="agents-dialog mills-dialog bookings-history-dialog"
+        aria-labelledby={`history-title-${booking}`}
+        onCancel={event => { event.preventDefault(); close() }}>
+        <div className="agents-dialog-body mills-dialog-body bookings-history-body">
+          <div className="agents-dialog-head">
+            <div className="agents-dialog-title">
+              <span className="agents-dialog-badge" aria-hidden="true"><Icon name="clock" /></span>
+              <div>
+                <h2 id={`history-title-${booking}`}>{t('historyTitle')}</h2>
+                <p>{t('historyHelp', { id: number(booking, language) })}</p>
+              </div>
             </div>
+            <button type="button" className="icon-button agents-dialog-close" aria-label={t('common:close')} onClick={close}>
+              <Icon name="close" />
+            </button>
           </div>
-          <button type="button" className="icon-button agents-dialog-close" aria-label={t('common:close')} onClick={close}>
-            <Icon name="close" />
-          </button>
+          <QueryState query={query}>
+            {query.data?.results.length === 0
+              ? <p className="empty-state">{t('noHistory')}</p>
+              : <ol className="bookings-history-list">{query.data?.results.map(item => <li key={item.id}>
+                  <div className="bookings-history-item">
+                    <span className={`badge status-${item.nouveau_statut}`}>{t(`statuses.${item.nouveau_statut}`)}</span>
+                    <time dateTime={item.created_at}>{date(item.created_at, language)}</time>
+                  </div>
+                  {item.motif && <p>{item.motif}</p>}
+                </li>)}</ol>}
+          </QueryState>
         </div>
-        <QueryState query={query}>
-          {query.data?.results.length === 0
-            ? <p className="empty-state">{t('noHistory')}</p>
-            : <ol className="bookings-history-list">{query.data?.results.map(item => <li key={item.id}>
-                <div className="bookings-history-item">
-                  <span className={`badge status-${item.nouveau_statut}`}>{t(`statuses.${item.nouveau_statut}`)}</span>
-                  <time dateTime={item.created_at}>{date(item.created_at, language)}</time>
-                </div>
-                {item.motif && <p>{item.motif}</p>}
-              </li>)}</ol>}
-        </QueryState>
-      </div>}
-    </dialog>
+      </dialog>,
+      document.body,
+    )}
   </>
 }
 

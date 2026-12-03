@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { checkAvailability } from './api'
+import { checkAvailability, estimateHarvest, getOliveTypes } from './api'
 import { date, isoToTunisInput, number, tomorrowMorning, tunisInputToISO } from './format'
 import BookingRequest from './BookingRequest'
 import { useAuth } from './Auth'
 import { Link } from 'react-router-dom'
 import type { Booking, Mill, SlotSelection } from './types'
+import RecommendationsPanel from './RecommendationsPanel'
 import SlotCalendar from './SlotCalendar'
 import { joinWaitlist } from './workspaceApi'
 import { Icon } from './Visuals'
@@ -29,14 +30,29 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
   const [waitlistMessage, setWaitlistMessage] = useState('')
   const [waitlistBusy, setWaitlistBusy] = useState(false)
   const [quantity, setQuantity] = useState(initialSlot?.quantity ?? '1500')
+  const [oliveTypeId, setOliveTypeId] = useState('')
   const [start, setStart] = useState(() => initialSlot ? isoToTunisInput(initialSlot.start) : tomorrowMorning())
   const [error, setError] = useState('')
-  const [request, setRequest] = useState<{ quantity: string; start: string } | null>(null)
+  const [request, setRequest] = useState<{ quantity: string; start: string; typeOliveId: number } | null>(null)
+  const oliveTypes = useQuery({
+    queryKey: ['olive-types', language],
+    queryFn: ({ signal }) => getOliveTypes(signal),
+  })
+  const quantityValid = /^\d+(\.\d{1,2})?$/.test(quantity) && Number(quantity) > 0
+  const estimate = useQuery({
+    queryKey: ['harvest-estimate', mill.id, oliveTypeId, quantity, language],
+    enabled: Boolean(oliveTypeId) && quantityValid,
+    queryFn: ({ signal }) => estimateHarvest(mill.id, Number(oliveTypeId), quantity, signal),
+  })
   const availability = useQuery({
     queryKey: ['availability', mill.id, request, language], enabled: request !== null,
     queryFn: ({ signal }) => checkAvailability(mill.id, request!.quantity, request!.start, signal),
   })
-  const step = !request ? 1 : availability.isFetching ? 2 : availability.data ? (availability.data.disponible ? 3 : 2) : 2
+  const booked = Boolean(receipt && receipt.userId === user?.id)
+  const step = booked ? 3
+    : !request ? 1
+      : availability.isFetching ? 2
+        : availability.data ? (availability.data.disponible ? 3 : 2) : 2
   const hasResults = Boolean(request)
 
   function reasonLabel(code: string, fallback: string) {
@@ -45,19 +61,32 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
       : fallback
   }
 
+  function resetResults() {
+    setRequest(null)
+    setWaitlistMessage('')
+    setReceipt(null)
+    setBookingError(null)
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     setError('')
     setWaitlistMessage('')
+    setReceipt(null)
+    setBookingError(null)
     const value = Number(quantity)
     if (!/^\d+(\.\d{1,2})?$/.test(quantity) || !Number.isFinite(value) || value <= 0 || value > 99999999.99) {
       setError('invalidQuantity'); return
     }
+    if (!oliveTypeId) {
+      setError('invalidOliveType'); return
+    }
     try {
       const iso = tunisInputToISO(start)
       if (Date.parse(iso) <= Date.now()) throw new Error('past')
-      const next = { quantity, start: iso }
-      if (request?.quantity === next.quantity && request.start === next.start) void availability.refetch()
+      const next = { quantity, start: iso, typeOliveId: Number(oliveTypeId) }
+      if (request?.quantity === next.quantity && request.start === next.start
+        && request.typeOliveId === next.typeOliveId) void availability.refetch()
       else setRequest(next)
     } catch { setError('invalidDate') }
   }
@@ -75,6 +104,53 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
       setWaitlistBusy(false)
     }
   }
+
+  const estimateBlock = estimate.data && (
+    <div className="harvest-estimate" role="status" aria-live="polite">
+      <div className="harvest-estimate-head">
+        <span className="harvest-estimate-badge"><Icon name="chart" />{t('estimateTitle')}</span>
+        {estimate.data.type_olive_nom && (
+          <span className="harvest-estimate-variety">{estimate.data.type_olive_nom}</span>
+        )}
+      </div>
+      <div className="harvest-estimate-metrics">
+        <div className="harvest-estimate-metric harvest-estimate-metric-oil">
+          <span className="harvest-estimate-metric-icon" aria-hidden="true"><Icon name="oil" /></span>
+          <div className="harvest-estimate-metric-copy">
+            <span className="harvest-estimate-metric-label">{t('estimateLitresLabel')}</span>
+            <strong className="harvest-estimate-metric-value">
+              {number(Number(estimate.data.litres_estimes), language)}
+              <span className="harvest-estimate-metric-unit"> L</span>
+            </strong>
+          </div>
+        </div>
+        <div className="harvest-estimate-metric harvest-estimate-metric-pay">
+          <span className="harvest-estimate-metric-icon" aria-hidden="true"><Icon name="box" /></span>
+          <div className="harvest-estimate-metric-copy">
+            <span className="harvest-estimate-metric-label">{t('estimatePaymentLabel')}</span>
+            <strong className="harvest-estimate-metric-value">
+              {number(Number(estimate.data.paiement_estime_tnd), language)}
+              <span className="harvest-estimate-metric-unit"> TND</span>
+            </strong>
+          </div>
+        </div>
+      </div>
+      <dl className="harvest-estimate-meta">
+        <div>
+          <dt>{t('estimateYieldLabel')}</dt>
+          <dd>{number(Number(estimate.data.rendement_huile_pct), language)}&nbsp;%</dd>
+        </div>
+        <div>
+          <dt>{t('estimateTariffLabel')}</dt>
+          <dd>{number(Number(estimate.data.tarif_tnd_kg), language)}&nbsp;TND/kg</dd>
+        </div>
+      </dl>
+      <p className="harvest-estimate-note">
+        <Icon name="info" />
+        <span>{t('estimateDisclaimer')}</span>
+      </p>
+    </div>
+  )
 
   const formBlock = (
     <>
@@ -112,45 +188,129 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
           <span className="avail-field-control">
             <Icon name="oil" />
             <input id="quantity" type="number" min="0.01" step="0.01" inputMode="decimal" value={quantity}
-              onChange={event => { setQuantity(event.target.value); setRequest(null); setWaitlistMessage('') }} />
+              onChange={event => {
+                setQuantity(event.target.value)
+                resetResults()
+              }} />
           </span>
         </label>
-        {!embedded && mill.capacite_totale_kg_h != null && (
-          <p className="field-hint avail-hint">{t('capacityHint', {
-            amount: number(Number(mill.capacite_totale_kg_h), language),
-          })}</p>
-        )}
+        <label className="avail-field avail-field-olive" htmlFor="olive-type">
+          <span className="avail-field-label">{t('oliveType')}</span>
+          <span className="avail-field-control">
+            <select id="olive-type" value={oliveTypeId} required
+              onChange={event => {
+                setOliveTypeId(event.target.value)
+                resetResults()
+              }}>
+              <option value="">{t('oliveTypePlaceholder')}</option>
+              {(oliveTypes.data ?? []).map(variety => (
+                <option key={variety.id} value={variety.id}>{variety.nom}</option>
+              ))}
+            </select>
+          </span>
+        </label>
         <label className="avail-field avail-field-start" htmlFor="slot-start">
           <span className="avail-field-label">{t('start')}</span>
           <span className="avail-field-control">
             <Icon name="clock" />
             <input id="slot-start" type="datetime-local" value={start} dir="ltr" step="any"
-              onChange={event => { setStart(event.target.value); setRequest(null); setWaitlistMessage('') }} />
+              title={t('startHint')}
+              onChange={event => {
+                setStart(event.target.value)
+                resetResults()
+              }} />
           </span>
         </label>
-        {error && <p role="alert" className="error">{t(error)}</p>}
-        <button className="primary-button avail-submit" disabled={availability.isFetching}>
-          {!availability.isFetching && <Icon name="search" />}
-          <span>{availability.isFetching ? t('checking') : t('check')}</span>
+        <button className="primary-button avail-submit" disabled={availability.isFetching && !booked}>
+          {!(availability.isFetching && !booked) && <Icon name="search" />}
+          <span>{availability.isFetching && !booked ? t('checking') : t('check')}</span>
         </button>
+        {oliveTypes.error && <p role="alert" className="error">{oliveTypes.error.message}</p>}
+        {!embedded && mill.capacite_totale_kg_h != null && (
+          <p className="field-hint avail-hint">{t('capacityHint', {
+            amount: number(Number(mill.capacite_totale_kg_h), language),
+          })}</p>
+        )}
+        {error && <p role="alert" className="error">{t(error)}</p>}
+        {estimate.isFetching && <p className="field-hint avail-estimate-status" role="status">{t('estimating')}</p>}
+        {estimate.error && <p role="alert" className="error avail-estimate-status">{estimate.error.message}</p>}
+        {estimateBlock}
       </form>
     </>
   )
 
   const resultsBlock = (
     <div className="avail-body">
-      {embedded && hasResults && (
+      {embedded && hasResults && !booked && (
         <h4 className="avail-results-title">{t('deskResultsTitle')}</h4>
       )}
-      {availability.error && <p role="alert" className="error">{availability.error.message || t('common:networkError')}</p>}
+      {availability.error && !booked && (
+        <p role="alert" className="error">{availability.error.message || t('common:networkError')}</p>
+      )}
 
-      {request && availability.data && (
+      {booked && receipt && (
+        <div className="booking-receipt booking-receipt-modern" role="status">
+          <div className="booking-receipt-head">
+            <span className="booking-receipt-badge"><Icon name="check" />{t('receiptTitle')}</span>
+            <strong className="booking-receipt-id">
+              {t('auth:bookingCreated', { id: number(receipt.booking.id, language) })}
+            </strong>
+          </div>
+          <div className="booking-receipt-metrics">
+            <div className="booking-receipt-metric">
+              <span className="booking-receipt-metric-label">{t('receiptQuantity')}</span>
+              <strong>{number(Number(receipt.booking.quantite_estimee_kg), language)} kg</strong>
+            </div>
+            {receipt.booking.type_olive_nom && (
+              <div className="booking-receipt-metric">
+                <span className="booking-receipt-metric-label">{t('oliveType')}</span>
+                <strong>{receipt.booking.type_olive_nom}</strong>
+              </div>
+            )}
+            {receipt.booking.litres_estimes != null && (
+              <div className="booking-receipt-metric booking-receipt-metric-oil">
+                <span className="booking-receipt-metric-label">{t('estimateLitresLabel')}</span>
+                <strong>{number(Number(receipt.booking.litres_estimes), language)} L</strong>
+              </div>
+            )}
+            {receipt.booking.paiement_estime_tnd != null && (
+              <div className="booking-receipt-metric booking-receipt-metric-pay">
+                <span className="booking-receipt-metric-label">{t('estimatePaymentLabel')}</span>
+                <strong>{number(Number(receipt.booking.paiement_estime_tnd), language)} TND</strong>
+              </div>
+            )}
+          </div>
+          <div className="booking-receipt-slot">
+            <Icon name="calendar" />
+            <div>
+              <p>{t('interval', {
+                start: date(receipt.booking.debut_prevu, language),
+                end: date(receipt.booking.fin_prevue, language),
+              })}</p>
+              {receipt.booking.expire_le && (
+                <p className="booking-receipt-deadline">
+                  {t('auth:holdDeadline', { date: date(receipt.booking.expire_le, language) })}
+                </p>
+              )}
+            </div>
+          </div>
+          <Link className="primary-button booking-receipt-cta" to="/reservations">
+            <Icon name="arrow" />
+            <span>{t('auth:bookings')}</span>
+          </Link>
+        </div>
+      )}
+
+      {!booked && request && availability.data && (
         <div className="slot-results" aria-live="polite">
           {!availability.data.disponible && (
-            <div className="saturation-banner" role="status">
-              <strong>{t('saturated')}</strong>
-              <p>{t('saturatedHelp')}</p>
-            </div>
+            <>
+              <div className="saturation-banner" role="status">
+                <strong>{t('saturated')}</strong>
+                <p>{t('saturatedHelp')}</p>
+              </div>
+              <RecommendationsPanel mill={mill} quantity={request.quantity} start={request.start} />
+            </>
           )}
           {availability.data.disponible && (
             <p className="muted avail-result-label">
@@ -179,11 +339,12 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
                     <span><Icon name="calendar" />{t('interval', { start: date(line.debut_prevu, language), end: date(line.fin_prevue, language) })}</span>
                   </div>
                   <BookingRequest
-                    key={`${user?.id}-${line.ligne_id}-${request.quantity}-${request.start}`}
+                    key={`${user?.id}-${line.ligne_id}-${request.quantity}-${request.start}-${request.typeOliveId}`}
                     line={line.ligne_id}
                     returnTo={`/huileries/${mill.id}?${new URLSearchParams({ quantite: request.quantity, debut: request.start })}`}
                     quantity={request.quantity}
                     start={request.start}
+                    typeOliveId={request.typeOliveId}
                     onCreated={booking => {
                       setBookingError(null); setReceipt({ userId: user!.id, booking })
                       onBooked?.(booking)
@@ -202,27 +363,24 @@ export default function AvailabilityPanel({ mill, onClose, initialSlot, onBooked
         </div>
       )}
 
-      {request && (
+      {!booked && request && (
         <SlotCalendar
           key={`${mill.id}-${request.quantity}-${request.start}`}
           mill={mill.id}
           slot={request}
-          onChoose={slot => { setStart(isoToTunisInput(slot.start)); setRequest(slot); setWaitlistMessage('') }}
+          onChoose={slot => {
+            setStart(isoToTunisInput(slot.start))
+            setRequest({ ...slot, typeOliveId: request.typeOliveId })
+            setWaitlistMessage('')
+            setReceipt(null)
+            setBookingError(null)
+          }}
         />
       )}
 
       {waitlistMessage && <p role="status" className="field-hint">{waitlistMessage}</p>}
       {bookingError && bookingError.userId === user?.id && <p role="alert" className="error">{bookingError.message}</p>}
-      {receipt && receipt.userId === user?.id && (
-        <div className="booking-receipt" role="status">
-          <p>{t('auth:bookingCreated', { id: number(receipt.booking.id, language) })}</p>
-          <p>{t('auth:quantity', { amount: number(Number(receipt.booking.quantite_estimee_kg), language) })}</p>
-          <p>{t('interval', { start: date(receipt.booking.debut_prevu, language), end: date(receipt.booking.fin_prevue, language) })}</p>
-          {receipt.booking.expire_le && <p>{t('auth:holdDeadline', { date: date(receipt.booking.expire_le, language) })}</p>}
-          <Link to={`/reservations/${receipt.booking.id}`}>{t('auth:bookings')}</Link>
-        </div>
-      )}
-      {request && <p className="privacy-note">{t('notReserved')}</p>}
+      {!booked && request && <p className="privacy-note">{t('notReserved')}</p>}
     </div>
   )
 

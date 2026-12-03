@@ -1,8 +1,44 @@
+from decimal import Decimal
+
 from django.contrib.gis.db import models
 from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from django.db.models import Q
 from core.choices import OrigineDonnees
+
+# Référence marché Tunisie 2026/2027 (indicatif, ajustable par huilerie).
+TARIF_TRITURATION_DEFAUT_TND_KG = Decimal("0.180")
+
+
+class TypeOlive(models.Model):
+    """Variétés tunisiennes de référence (seed) ; rendement national par défaut."""
+
+    code = models.SlugField(max_length=40, unique=True)
+    nom_fr = models.CharField(max_length=80)
+    nom_ar = models.CharField(max_length=80, blank=True)
+    nom_en = models.CharField(max_length=80, blank=True)
+    rendement_huile_pct = models.DecimalField(
+        max_digits=5, decimal_places=2,
+        help_text=_("Rendement huile indicatif national (% du poids d’olives)."),
+    )
+    actif = models.BooleanField(default=True)
+    ordre = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["ordre", "nom_fr", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(rendement_huile_pct__gt=0) & Q(rendement_huile_pct__lt=100),
+                name="type_olive_rendement_pct_valide",
+            ),
+        ]
+
+    def __str__(self):
+        return self.nom_fr
+
+    def label(self, language="fr"):
+        mapping = {"fr": self.nom_fr, "ar": self.nom_ar or self.nom_fr, "en": self.nom_en or self.nom_fr}
+        return mapping.get((language or "fr")[:2], self.nom_fr)
 
 
 class Huilerie(models.Model):
@@ -49,6 +85,14 @@ class Huilerie(models.Model):
 
     archivee_le = models.DateTimeField(null=True, blank=True)
 
+    tarif_trituration_tnd_kg = models.DecimalField(
+        max_digits=8, decimal_places=3,
+        default=TARIF_TRITURATION_DEFAUT_TND_KG,
+        help_text=_("Tarif de trituration en TND par kg d’olives (indicatif marché Tunisie)."),
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
     class Meta:
         constraints = [
             models.CheckConstraint(
@@ -56,12 +100,34 @@ class Huilerie(models.Model):
                            | (~Q(statut="archivee") & Q(archivee_le__isnull=True))),
                 name="mill_archive_timestamp_matches_status",
             ),
+            models.CheckConstraint(
+                condition=Q(tarif_trituration_tnd_kg__gt=0),
+                name="mill_tarif_trituration_positive",
+            ),
         ]
-
-    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.nom
+
+
+class HuilerieTypeOlive(models.Model):
+    """Override du rendement huile pour une variété dans une huilerie donnée."""
+
+    huilerie = models.ForeignKey(Huilerie, on_delete=models.CASCADE, related_name="rendements_olive")
+    type_olive = models.ForeignKey(TypeOlive, on_delete=models.PROTECT, related_name="overrides_huilerie")
+    rendement_huile_pct = models.DecimalField(max_digits=5, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["huilerie", "type_olive"], name="unique_huilerie_type_olive"),
+            models.CheckConstraint(
+                condition=Q(rendement_huile_pct__gt=0) & Q(rendement_huile_pct__lt=100),
+                name="huilerie_type_olive_rendement_pct_valide",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.huilerie_id}:{self.type_olive.code}={self.rendement_huile_pct}%"
 
 
 class HuilerieMembre(models.Model):

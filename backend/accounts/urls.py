@@ -2,14 +2,16 @@ from django.urls import path
 
 from .api import (
     ActivationConfirmView, ActivationRequestView, AdminUserDeactivateView, AdminUserDeleteView,
-    AdminUserDetailView, AdminUserListView, AdminUserReactivateView, LoginView, LogoutView,
-    PasswordResetConfirmView, PasswordResetRequestView, PasswordView, ProfileView, RegisterView,
-    SessionView,
+    AdminUserDetailView, AdminUserListView, AdminUserReactivateView, LoginOTPResendView,
+    LoginOTPVerifyView, LoginView, LogoutView, PasswordResetConfirmView, PasswordResetRequestView,
+    PasswordView, ProfileView, RegisterView, SessionView,
 )
 
 urlpatterns = [
     path("session/", SessionView.as_view()),
     path("connexion/", LoginView.as_view()),
+    path("connexion/otp/", LoginOTPVerifyView.as_view()),
+    path("connexion/otp/renvoyer/", LoginOTPResendView.as_view()),
     path("inscription/", RegisterView.as_view()),
     path("activation/", ActivationConfirmView.as_view()),
     path("activation/renvoyer/", ActivationRequestView.as_view()),

@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
+from django.contrib.auth import authenticate, get_user_model, logout, update_session_auth_hash
 from django.middleware.csrf import get_token
 from django.utils import translation
 from django.utils.decorators import method_decorator
@@ -15,9 +15,9 @@ from core.views import PrivateAPIView, paginated, validated
 from .permissions import is_admin
 from .serializers import (
     ActivationConfirmSerializer, ActivationRequestSerializer, AdminCreateUserSerializer,
-    AdminUpdateUserSerializer, LoginSerializer, PasswordResetConfirmSerializer,
-    PasswordResetRequestSerializer, PasswordSerializer, ProfileInputSerializer,
-    ProfileSerializer, RegistrationSerializer,
+    AdminUpdateUserSerializer, LoginOTPResendSerializer, LoginOTPVerifySerializer,
+    LoginSerializer, PasswordResetConfirmSerializer, PasswordResetRequestSerializer,
+    PasswordSerializer, ProfileInputSerializer, ProfileSerializer, RegistrationSerializer,
 )
 from .services import (
     create_user_as_admin, deactivate_user_as_admin, delete_user_as_admin, get_user_as_admin,
@@ -25,6 +25,7 @@ from .services import (
 )
 from .password_reset import confirm_password_reset, request_password_reset
 from .activation import activate_account, plan_activation_email, request_activation
+from .otp import resend_login_otp, start_login_otp, verify_login_otp
 
 
 def session_data(request):
@@ -52,9 +53,43 @@ class LoginView(PrivateAPIView):
         user = authenticate(request=request, **data.validated_data)
         if user is None:
             raise AuthenticationFailed(_("Identifiants invalides ou compte inactif."), code="invalid_credentials")
-        login(request, user)
-        request.user = user
+        # Étape 1 : mot de passe OK → envoi OTP email (pas encore de session).
+        payload = start_login_otp(request=request, user=user)
+        payload["csrfToken"] = get_token(request)
+        return Response(payload)
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class LoginOTPVerifyView(PrivateAPIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login_otp"
+
+    def post(self, request):
+        data = LoginOTPVerifySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        verify_login_otp(
+            request=request,
+            challenge_token=data.validated_data["challenge"],
+            code=data.validated_data["code"],
+        )
         return Response(session_data(request))
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class LoginOTPResendView(PrivateAPIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login_otp_resend"
+
+    def post(self, request):
+        data = LoginOTPResendSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        payload = resend_login_otp(challenge_token=data.validated_data["challenge"])
+        payload["csrfToken"] = get_token(request)
+        return Response(payload)
 
 
 @method_decorator(csrf_protect, name="dispatch")

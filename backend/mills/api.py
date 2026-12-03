@@ -6,14 +6,17 @@ from rest_framework.views import APIView
 
 from bookings.services import verifier_disponibilite_ligne
 from .geography import definir_localisation, rechercher_huileries
-from .models import Huilerie
+from .models import Huilerie, TypeOlive
+from .harvest import estimer_recolte
 from .gemini import enrichir_recommandations
 from .recommendations import RecommendationService
 from .calendar import rechercher_creneaux
 from .serializers import (
-    AvailabilityRequestSerializer, GPSRequestSerializer, HuilerieCarteSerializer,
-    MillFilterSerializer, NearbyRequestSerializer, RecommendationRequestSerializer, CalendarRequestSerializer,
+    AvailabilityRequestSerializer, GPSRequestSerializer, HarvestEstimateSerializer,
+    HuilerieCarteSerializer, MillFilterSerializer, NearbyRequestSerializer,
+    RecommendationRequestSerializer, CalendarRequestSerializer, TypeOliveSerializer,
 )
+from core.views import validated
 
 
 class PublicReadView(APIView):
@@ -105,3 +108,15 @@ class HuilerieCalendarView(PublicReadView):
         response = Response(rechercher_creneaux(huilerie=mill, **data.validated_data))
         response["Cache-Control"] = "no-store"
         return response
+
+
+class TypeOliveListView(PublicReadView):
+    def get(self, request):
+        varieties = TypeOlive.objects.filter(actif=True).order_by("ordre", "nom_fr", "pk")
+        return Response(TypeOliveSerializer(varieties, many=True, context={"request": request}).data)
+
+
+class HuilerieHarvestEstimateView(PublicReadView):
+    def post(self, request, pk):
+        data = validated(HarvestEstimateSerializer, request)
+        return Response(estimer_recolte(huilerie_id=pk, **data))

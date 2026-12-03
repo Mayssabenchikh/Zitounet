@@ -9,10 +9,12 @@ from .models import OperationTrituration
 from .notifications import marquer_notification_lue, notifications_utilisateur
 from .serializers import (
     BookingCreateSerializer, BookingFilterSerializer, BookingReasonSerializer, BookingSerializer,
-    CancelSerializer, FinishSerializer, HistorySerializer, NotificationSerializer, OperationSerializer,
+    CancelSerializer, FinishSerializer, HarvestReportCreateSerializer, HarvestReportSerializer,
+    HistorySerializer, NotificationSerializer, OperationSerializer,
     RescheduleSerializer, IndicatorFilterSerializer, AlternativeSerializer,
     WaitlistCreateSerializer, WaitlistSerializer, ValidateProposalSerializer,
 )
+from .reports import assurer_conseil_ia, generer_rapport_recolte, marquer_rapport_lu, rapports_visibles
 from .statistics import compteurs, indicateurs
 from .alternatives import proposer_alternative
 from .replan_proposals import valider_proposition_replanification
@@ -84,6 +86,30 @@ class OperationDetailView(PrivateAPIView):
         operation = get_object_or_404(OperationTrituration.objects.filter(
             reservation__in=visible_bookings(request.user)), pk=pk)
         return Response(OperationSerializer(operation).data)
+
+
+class HarvestReportListView(PrivateAPIView):
+    def get(self, request):
+        return paginated(request, rapports_visibles(request.user), HarvestReportSerializer)
+
+
+class HarvestReportDetailView(PrivateAPIView):
+    def get(self, request, pk):
+        report = get_object_or_404(rapports_visibles(request.user), pk=pk)
+        if request.user.role == "agriculteur" and report.lu_le is None:
+            report = marquer_rapport_lu(utilisateur=request.user, rapport_id=report.pk)
+        else:
+            report = assurer_conseil_ia(report)
+        return Response(HarvestReportSerializer(report).data)
+
+
+class BookingHarvestReportView(PrivateAPIView):
+    def post(self, request, pk):
+        get_object_or_404(visible_bookings(request.user), pk=pk)
+        report = generer_rapport_recolte(
+            reservation_id=pk, auteur=request.user, **validated(HarvestReportCreateSerializer, request),
+        )
+        return Response(HarvestReportSerializer(report).data, status=201)
 
 
 class NotificationListView(PrivateAPIView):

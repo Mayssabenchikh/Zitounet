@@ -28,5 +28,29 @@
   "userMenu": "Menu du compte de {{name}}",
   "userMenuExpanded": "Ouvrir le menu du compte",
   "userMenuCollapsed": "Fermer le menu du compte",
-  "avatar": "Avatar de {{name}}"
+  "avatar": "Avatar de {{name}}",
+  "myReports": "Mes rapports",
+  "myReportsHelp": "Rapports de récolte envoyés par l’huilerie après trituration.",
+  "noReports": "Aucun rapport de récolte pour le moment.",
+  "reportMill": "Huilerie",
+  "reportLitres": "Litres",
+  "reportPayment": "Paiement",
+  "reportSent": "Envoyé",
+  "viewReport": "Voir",
+  "viewUnreadReport": "Nouveau",
+  "downloadReportPdf": "PDF",
+  "downloadUnreadReportPdf": "PDF · nouveau",
+  "pdfDownloaded": "Rapport PDF téléchargé.",
+  "pdfReady": "Rapport prêt — enregistrez-le en PDF depuis la fenêtre d’impression.",
+  "pdfPopupBlocked": "Autorisez les fenêtres pop-up pour afficher le rapport PDF.",
+  "reportDetailTitle": "Rapport — réservation n°{{id}}",
+  "oliveTypeValue": "Variété : {{name}}",
+  "actualQuantityKg": "Quantité réelle : {{amount}} kg",
+  "actualLitresValue": "Huile réelle : {{amount}} L",
+  "finalPaymentValue": "Paiement final : {{amount}} TND",
+  "acidityValue": "Acidité : {{amount}} %",
+  "reportSentAt": "Envoyé le {{date}}",
+  "pdf": {
+    "footer": "Document généré par {{brand}} — suivi de récolte."
+  }
 }
